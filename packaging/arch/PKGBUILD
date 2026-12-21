@@ -1,0 +1,63 @@
+# Maintainer: sarpowsky <https://github.com/sarpowsky/msi-center>
+pkgname=msi-center
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="Modular control center for MSI laptops on Arch Linux and Arch-based distributions"
+arch=('any')
+url="https://github.com/sarpowsky/msi-center"
+license=('MIT')
+depends=(
+  'python'
+  'python-dbus-fast'
+  'python-pyudev'
+  'python-pyqt6'
+  'python-hidapi'
+  'dbus'
+  'polkit'
+  'hicolor-icon-theme'
+)
+makedepends=(
+  'python-build'
+  'python-installer'
+  'python-setuptools'
+)
+checkdepends=(
+  'python-pytest'
+  'dbus'
+)
+optdepends=(
+  'msi-ec-dkms-git: msi-ec kernel driver for EC features (performance, battery limit, system controls)'
+  'power-profiles-daemon: optional PPD profile auto-switch triggers'
+)
+backup=('etc/msi-center/config.toml')
+install=msi-center.install
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('SKIP')
+
+build() {
+  cd "$srcdir/$pkgname-$pkgver"
+  python -m build --wheel --no-isolation
+}
+
+check() {
+  cd "$srcdir/$pkgname-$pkgver"
+  export PYTHONPATH="$PWD/src"
+  export QT_QPA_PLATFORM=offscreen
+  python -m pytest
+}
+
+package() {
+  cd "$srcdir/$pkgname-$pkgver"
+  python -m installer --destdir="$pkgdir" --compile-bytecode 1 dist/*.whl
+  install -Dm644 contrib/msi-centered.service "$pkgdir/usr/lib/systemd/system/msi-centered.service"
+  install -Dm644 contrib/org.msicenter.conf "$pkgdir/usr/share/dbus-1/system.d/org.msicenter.conf"
+  install -Dm644 contrib/org.msicenter.policy "$pkgdir/usr/share/polkit-1/actions/org.msicenter.policy"
+  install -Dm644 contrib/70-msi-center.rules "$pkgdir/usr/lib/udev/rules.d/70-msi-center.rules"
+  install -Dm644 contrib/config.toml "$pkgdir/etc/msi-center/config.toml"
+  install -Dm644 contrib/msi-center.desktop "$pkgdir/usr/share/applications/msi-center.desktop"
+  install -Dm644 contrib/msi-center.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/msi-center.svg"
+  install -Dm644 docs/USER_GUIDE.md "$pkgdir/usr/share/doc/$pkgname/USER_GUIDE.md"
+  install -Dm644 docs/ARCHITECTURE.md "$pkgdir/usr/share/doc/$pkgname/ARCHITECTURE.md"
+  install -Dm644 CHANGELOG.md "$pkgdir/usr/share/doc/$pkgname/CHANGELOG.md"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

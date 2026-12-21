@@ -1,0 +1,64 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "msi-center"
+version = "1.0.0"
+description = "Modular MSI laptop control center for Arch Linux and Arch-based distributions"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "sarpowsky" }]
+keywords = ["msi", "laptop", "linux", "arch", "control-center", "msi-ec"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Console",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+]
+dependencies = ["dbus-fast>=2.24", "pyudev>=0.24"]
+
+[project.optional-dependencies]
+gui = ["PyQt6>=6.6"]
+lighting = ["hidapi>=0.14"]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.6",
+    "mypy>=1.11",
+    "PyQt6>=6.6",
+]
+
+[project.scripts]
+msi-center = "msi_center.clients.cli:main"
+msi-centered = "msi_center.daemon.main:main"
+msi-center-gui = "msi_center.clients.gui.app:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+msi_center = ["data/boards/*.toml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.mypy]
+python_version = "3.11"
+files = ["src"]
+disallow_untyped_defs = true
+warn_return_any = true
+no_implicit_optional = true
+warn_unused_ignores = true
+check_untyped_defs = true

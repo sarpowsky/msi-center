@@ -1,0 +1,18 @@
+# /etc/msi-center/config.toml — admin-owned defaults (read-only for the daemon).
+
+[daemon]
+log_level = "INFO"
+
+[boot]
+# Admin-owned fallback boot profile; API-set restore settings live in /var/lib/msi-center/state.json.
+fallback_profile = ""
+
+[automation]
+# Manual profile applies override the current trigger's rule until the trigger changes.
+manual_override = true
+
+[experimental]
+# Off by default. Enabling this only unlocks the module; applying fan curves still
+# requires the hardware-verified board profile, ec_sys write support, and admin
+# polkit authorization (org.msicenter.experimental).
+fan_curves = false

@@ -1,0 +1,280 @@
+# MSI Center User Guide
+
+MSI Center is a modular control center for MSI laptops on Arch Linux and Arch-based
+distributions (CachyOS, Manjaro, EndeavourOS, ...). A single root daemon
+(`msi-centered`) owns hardware access; the CLI (`msi-center`) and PyQt6 GUI
+(`msi-center-gui`) are unprivileged D-Bus clients.
+
+> **Reference hardware note:** on the development Katana 15 B12VGK (`MS-1585`),
+> `msi-ec` rejects the installed EC firmware (`Your firmware version is not supported!`).
+> Telemetry works through `msi_wmi_platform` hwmon, but EC features (performance,
+> battery limit, system controls, experimental fan curves) stay honestly unavailable
+> until upstream `msi-ec` supports this firmware (Roadmap M3.5) or you use another
+> supported MSI board.
+
+## Installation
+
+### Arch / AUR
+
+Once `msi-center` is published to the AUR (release `1.0.0` package artifacts are
+prepared in `packaging/arch/`; publication is a maintainer release step), install it
+with an AUR helper or:
+
+```bash
+git clone https://aur.archlinux.org/msi-center.git
+cd msi-center
+makepkg -si
+```
+
+### Build the package locally from a checkout (before AUR/tag publication)
+
+The PKGBUILD's default `source=` expects the tagged `v1.0.0` release tarball. From a
+local checkout you can build an equivalent tarball and override the source locally:
+
+```bash
+# from the msi-center checkout (parent directory of packaging/)
+tar --exclude=.venv --exclude=.git --exclude='__pycache__' --exclude='.mypy_cache'     --exclude='.pytest_cache' --exclude='.ruff_cache' --exclude=dist --exclude=build     --transform 's,^\.,msi-center-1.0.0,' -czf /tmp/msi-center-1.0.0.tar.gz .
+mkdir -p /tmp/msi-center-pkg && cp -r packaging/arch/* /tmp/msi-center-pkg/
+cd /tmp/msi-center-pkg
+sed -i 's|^source=.*|source=("msi-center-1.0.0.tar.gz")|' PKGBUILD
+cp /tmp/msi-center-1.0.0.tar.gz .
+makepkg -si
+```
+
+Alternatively, for development use the source install (`pip install -e '.[dev]'`)
+below. Mark the AUR steps as pending until the package is actually published.
+
+The package installs:
+
+- Python package and commands `msi-center`, `msi-centered`, `msi-center-gui`;
+- `/usr/lib/systemd/system/msi-centered.service`;
+- `/usr/share/dbus-1/system.d/org.msicenter.conf`;
+- `/usr/share/polkit-1/actions/org.msicenter.policy`;
+- `/usr/lib/udev/rules.d/70-msi-center.rules` (`uaccess` only; numbered before
+  systemd `73-seat-late.rules` so uaccess ACLs actually apply);
+- `/etc/msi-center/config.toml` (pacman backup file, admin-owned read-only defaults);
+- desktop entry and icon under `/usr/share`.
+
+The package never deletes files it does not own (see migration below).
+
+### From source (development)
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -e '.[dev]'
+.venv/bin/python -m pytest
+.venv/bin/msi-center --version
+```
+
+Optional extras: `gui = ["PyQt6>=6.6"]`, `lighting = ["hidapi>=0.14"]`.
+
+### Enable the daemon
+
+```bash
+sudo systemctl enable --now msi-centered
+systemctl status msi-centered
+```
+
+`msi-centered` is a `Type=dbus` system service on `org.msicenter.Daemon`.
+
+## `msi-ec` setup for EC features
+
+Performance modes, battery charge limit/Super Battery, EC-exposed system controls and
+experimental fan curves depend on the `msi-ec` kernel driver.
+
+1. Install an `msi-ec` package (`msi-ec-dkms-git` or a kernel with an upstream-compatible
+   driver) and make sure it loads (`sudo modprobe msi-ec` or
+   `/etc/modules-load.d/msi-ec.conf`).
+2. Run `msi-center doctor` to check `msi_ec_ready` or reason codes such as
+   `msi_ec_unsupported_firmware`, `msi_ec_no_device`, `msi_ec_attributes_missing`.
+3. Never force a similar-looking EC configuration: different EC memory maps can write
+   the wrong registers. Contribute EC firmware data to upstream `msi-ec` instead.
+
+On the reference `MS-1585` Katana the firmware is currently rejected by `msi-ec`; the
+`system_controls` module is therefore unavailable on that machine (neither msi-ec
+toggles nor `msiacpi::kbd_backlight` exist while `msi-ec` rejects the firmware).
+
+## CLI quick reference
+
+```bash
+msi-center status [--json]
+msi-center doctor [--json] [--dump]
+msi-center module list
+msi-center module schema performance
+msi-center module state battery
+msi-center module set performance shift_mode=turbo cooler_boost=on
+msi-center module set battery charge_limit=70
+msi-center module set system_controls webcam=off fn_key=right
+msi-center lighting get|set|off|presets
+msi-center profile list|show|apply|save|import|export|delete
+msi-center automation show|set
+msi-center restore show|set|clear|status
+```
+
+- `msi-center lighting set --preset rainbow` / `--effect wave --colors "#ff0000" 0000ff`
+  control the 4-zone Katana RGB controller; `--save` also saves to keyboard flash.
+- `msi-center profile save gaming profile.toml` and `profile export gaming` handle
+  schema-versioned TOML profiles; import/export is also available in the GUI.
+- Experimental settings require administrator authorization
+  (`org.msicenter.experimental`, `auth_admin_keep`).
+
+## GUI
+
+Launch `msi-center-gui`. The sidebar shows available modules plus **Profiles &
+Automation**:
+
+- **Lighting:** 4 zone color buttons, presets, effect/speed/direction, Apply Temporary /
+  Apply & Save / Turn Off; write-only state is shown as unverified/cached.
+- **Performance / Battery / System Controls / Fan & Thermal:** schema-driven settings
+  with unchanged-field tracking, read-back errors/warnings, unavailable reasons and
+  Polkit Retry/Cancel flow.
+- **Dashboard:** live temperatures, fans, battery health, performance state, device
+  info and health warnings; read-only, auto-refreshes on daemon signals.
+- **Profiles & Automation:** list/apply/delete profiles, TOML export/import,
+  auto-switch rules (AC/battery/PPD mapping), boot restore profile and Clear API-set
+  restore, restore status and active profile marker.
+
+The GUI requires PyQt6; `msi-center-gui --version` works without it and missing PyQt6
+prints an install hint.
+
+## Modules and feature matrix
+
+| Module | What it does | Backend | Availability |
+|---|---|---|---|
+| **Dashboard (`system`)** | Live temperatures/fans, battery health, current performance state, device/firmware info, doctor warnings | DMI, hwmon (`msi_wmi_platform`), msi-ec, power_supply, `/proc` | Read-only; telemetry works on reference Katana |
+| **Lighting (`lighting`)** | 4-zone Katana RGB protocol: steady/breathing/color cycle/wave/off, speed/direction, save flash; state cached/unverified | hidraw `1462:1601` + hidapi | Available when controller/node present (reference Katana) |
+| **Performance (`performance`)** | Runtime shift/fan mode enums, Cooler Boost, read-back verification, Super Battery warning | `msi-ec` sysfs | Requires working `msi-ec` (M3.5 on reference) |
+| **Battery (`battery`)** | Charge limit (`charge_control_end_threshold`, start derived `end-10`), Super Battery, health/status, TLP/PPD warnings | power_supply, `msi-ec` | Requires threshold or working `msi-ec` (M3.5 on reference) |
+| **System Controls (`system_controls`)** | Webcam, webcam block, Fn/Win side, USB power share, keyboard backlight brightness | `msi-ec` sysfs, leds | Requires `msi-ec`; LED backlight where a `*::kbd_backlight` LED exists |
+| **Fan & Thermal (`fan_thermal`)** | Experimental board-profiled EC fan curves via `ec_sys`, off by default | `ec_sys` debugfs io + verified board profile | Explicitly opt-in only; no offsets ship for MS-1585 |
+| **Profiles & Automation** | Schema-versioned profiles, TOML import/export, auto-switch on AC/battery/PPD, manual override, boot/resume restore | Core stores/daemon | Always available as core feature |
+
+## Profiles, automation and restore examples
+
+```bash
+# Export/edit/import a profile
+msi-center profile save gaming gaming.toml
+msi-center profile apply gaming
+msi-center profile export gaming --output gaming-export.toml
+msi-center profile import gaming-copy gaming-export.toml
+
+# Auto-switch rules (stored in /var/lib/msi-center/automation.toml)
+msi-center automation set --on-ac gaming --on-battery balanced
+msi-center automation set --ppd-power-saver balanced --ppd-performance gaming
+msi-center automation show
+
+# Boot/resume restore (stored in /var/lib/msi-center/state.json)
+msi-center restore set --profile quiet --modules '{"battery": {"charge_limit": 70}}'
+msi-center restore status
+msi-center restore clear   # return to /etc admin fallback
+```
+
+Applying a profile uses fixed order `performance → battery → system_controls → lighting
+→ fan_thermal` (then alphabetical), skips unavailable/invalid capabilities with warnings,
+reports partial errors and never claims unverified success. Auto-switch rules win over
+boot/resume restore when both are configured; manual profile applies override the current
+trigger until it changes (configurable with `[automation] manual_override = false`).
+
+## Configuration and state paths
+
+| Path | Purpose |
+|---|---|
+| `/etc/msi-center/config.toml` | Admin-owned read-only defaults: `[daemon] log_level`, `[boot] fallback_profile`, `[automation] manual_override`, `[experimental] fan_curves` (default false). Never written by the daemon. |
+| `/var/lib/msi-center/state.json` | Daemon state: active profile, API-set boot restore, last daemon-persisted settings |
+| `/var/lib/msi-center/profiles/*.toml` | Custom profiles (`schema_version = 1`); built-in `balanced`/`quiet`/`max` are read-only placeholders |
+| `/var/lib/msi-center/automation.toml` | Auto-switch rules (`on_ac`, `on_battery`, optional `on_ppd_profile`) |
+| `/run/msi-center/daemon.lock` | Single-instance daemon lock |
+
+## Troubleshooting (`doctor`)
+
+Start with:
+
+```bash
+msi-center doctor
+msi-center doctor --json --dump   # always redacted; safe to attach to a bug report
+```
+
+Common findings and fixes:
+
+- `msi_ec_unsupported_firmware` — `msi-ec` rejects the EC firmware; EC features stay
+  unavailable. Track/contribute upstream `msi-ec` support (M3.5); do not force another
+  board's config. Basic telemetry still works via `msi_wmi_platform` hwmon.
+- `ec_sys_write_support` / `ec_sys_write_support_configured` (e.g. via `isw`) — high
+  severity raw EC write path available to other tools; remove `options ec_sys
+  write_support=1` unless intentionally using experimental fan curves with a verified
+  profile.
+- `legacy_udev_rule` / `legacy_install` — old `msi-katana-rgb` files; run
+  `sudo msi-center migrate-katana-rgb`.
+- `hidraw_world_writable` — replace `MODE="0666"` rules with the provided `uaccess` rule.
+- `competing_tool_installed` / `competing_tool_running` — competing writers detected;
+  avoid running them alongside the daemon.
+- `power_manager_present` / `power_manager_overlap` — TLP and/or power-profiles-daemon
+  present; both can manage battery/PPD profiles. See conflicts below.
+- `battery_charge_threshold_missing` — no system battery exposes charge thresholds and
+  `msi-ec` support is missing/unsupported.
+- `msi-center status` — prints daemon/device telemetry and `msi-ec` attributes; exits 1
+  with a `systemctl enable --now msi-centered` hint if the daemon is unreachable.
+- `journalctl -u msi-centered -b` — daemon logs (structured, no secrets).
+
+## Conflicts with other tools
+
+- **MControlCenter / `mcontrolcenter`** — also writes `msi-ec`; running both can fight
+  over modes. Uninstall or stop it while using `msi-center`.
+- **`isw` + `ec_sys write_support=1`** — exposes raw EC writes system-wide; `doctor`
+  flags it high. Remove unless you accept the risk for experimental fan curves.
+- **TLP and `power-profiles-daemon`** — may also set charge thresholds/PPD profiles;
+  `msi-center` warns when they are present. Avoid configuring overlapping rules.
+- **OpenRGB** — can claim the RGB HID controller; stop/avoid while using Lighting.
+- **`msi-perkeyrgb`** — targets SteelSeries per-key keyboards, not the Katana
+  `1462:1601` controller, so it is not treated as a conflict for this device.
+- **Old `msi-katana-rgb`** — `doctor` flags its legacy `MODE="0666"` rule and `/opt`
+  install; migrate explicitly (below).
+
+## Migration from `msi-katana-rgb`
+
+The Lighting module carries forward the old controller's features (4-zone RGB, effects,
+presets, save-to-flash). The `msi-center` package never deletes files it does not own.
+To migrate:
+
+1. Install `msi-center` and enable `msi-centered`.
+2. Run `msi-center doctor` — it flags `/etc/udev/rules.d/99-msi-katana-rgb.rules`
+   (`MODE="0666"`), `/opt/msi-katana-rgb`, `/usr/local/bin/msi-katana-rgb` and the
+   legacy desktop entry.
+3. Run `sudo msi-center migrate-katana-rgb` (asks for confirmation, or `--yes`). It
+   removes only those allowlisted legacy paths (symlinks unlinked without touching
+   targets) and reloads udev rules so the old world-writable rule never stays alongside
+   the new `uaccess` rule.
+4. Use `msi-center-gui` or `msi-center lighting ...`; old RGB settings are not imported
+   because the HID protocol is write-only, but profiles can be recreated and saved.
+
+## Experimental fan curves (`fan_thermal`)
+
+`fan_thermal` is disabled by default and ships **no** EC offsets for `MS-1585`. Enabling
+requires all of:
+
+1. An administrator setting `[experimental] fan_curves = true` in
+   `/etc/msi-center/config.toml` and restarting the daemon.
+2. A hardware-verified `[fan_curve]` board profile matching the exact `board_name` and
+   included `bios_versions`/`ec_fw_versions`.
+3. `ec_sys` loaded with `write_support=1` and `/sys/kernel/debug/ec/ec0/io` accessible.
+4. Polkit admin authorization (`org.msicenter.experimental`, `auth_admin_keep`) when
+   applying a custom curve. Reverting to `mode = auto` only needs normal apply
+   authorization.
+
+Wrong EC values can overheat or damage hardware. **Reset:** apply `mode = auto`
+(`msi-center module set fan_thermal mode=auto`), set `fan_curves = false` and
+**restart** the daemon (SIGHUP only rescans; config is read at startup), remove
+`fan_thermal` from boot restore and auto-switch profiles (they can re-apply session-only
+settings), and if needed do a **full power-off / EC reset** (a warm reboot may not reset
+EC RAM). The daemon also reverts to auto on failed/mismatched writes and attempts a
+best-effort auto revert on clean shutdown; a crash or forced kill can leave the last
+state active until power-off/EC reset. See README "Board profiles and contribution
+workflow" for contributing verified offsets.
+
+## Contributing a board profile
+
+Board profiles live in `src/msi_center/data/boards/<board>.toml` and are metadata only;
+runtime probing remains authoritative. Attach a redacted
+`msi-center doctor --dump --json` report and describe the model, BIOS/EC firmware, kernel
+and tested features. Add a test fixture or captured report for every shipped profile.
+Never include DMI serial/UUID or `HID_UNIQ` in reports.

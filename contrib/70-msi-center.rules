@@ -1,0 +1,3 @@
+# MSI Center udev rule: seat-local access only (never MODE=0666).
+# The root daemon does not depend on this rule; it is a fallback for development tools.
+KERNEL=="hidraw*", ATTRS{idVendor}=="1462", ATTRS{idProduct}=="1601", TAG+="uaccess"

@@ -1,0 +1,84 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install package and dev tools
+        run: |
+          python -m pip install --upgrade pip build
+          python -m pip install -e ".[dev]"
+      - name: Build wheel and verify bundled board profiles
+        run: |
+          python -m build --wheel
+          python - <<'PY'
+          import glob
+          import zipfile
+
+          wheel = glob.glob("dist/*.whl")[0]
+          names = zipfile.ZipFile(wheel).namelist()
+          assert "msi_center/data/boards/MS-1585.toml" in names, names
+          assert "msi_center/modules/fan_thermal/module.py" in names, names
+          print(f"wheel ok: {wheel}")
+          PY
+      - name: Lint
+        run: ruff check src tests
+      - name: Type check
+        run: mypy
+      - name: Tests (hardware-free fake sysfs fixtures)
+        run: QT_QPA_PLATFORM=offscreen python -m pytest
+
+  arch-packaging:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Arch dependencies and create non-root builder
+        run: |
+          pacman -Syu --noconfirm --needed \
+            python python-pytest python-dbus-fast python-pyudev python-pyqt6 \
+            python-hidapi python-build python-installer python-setuptools \
+            ruff mypy namcap desktop-file-utils systemd dbus polkit
+          useradd -m builder
+          chown -R builder:builder .
+      - name: Lint (Arch Python)
+        run: su builder -c 'ruff check src tests'
+      - name: Type check (Arch Python)
+        run: su builder -c 'mypy'
+      - name: Tests (hardware-free fake sysfs fixtures)
+        run: su builder -c 'QT_QPA_PLATFORM=offscreen python -m pytest'
+      - name: Validate packaging and desktop assets
+        run: |
+          su builder -c 'bash -n packaging/arch/PKGBUILD && bash -n packaging/arch/msi-center.install'
+          desktop-file-validate contrib/msi-center.desktop
+          sed 's|^ExecStart=.*|ExecStart=/bin/true|' contrib/msi-centered.service > /tmp/msi-centered.service
+          systemd-analyze verify /tmp/msi-centered.service
+          su builder -c 'namcap packaging/arch/PKGBUILD'
+      - name: Validate SRCINFO metadata
+        run: |
+          su builder -c 'makepkg --printsrcinfo -p packaging/arch/PKGBUILD' > /tmp/PKGBUILD.srcinfo
+          diff -u packaging/arch/.SRCINFO /tmp/PKGBUILD.srcinfo
+      - name: Build wheel and inspect contents
+        run: |
+          su builder -c 'python -m build --wheel --no-isolation'
+          python - <<'PY'
+          import glob
+          import zipfile
+
+          wheel = glob.glob("dist/*.whl")[0]
+          names = zipfile.ZipFile(wheel).namelist()
+          assert "msi_center/data/boards/MS-1585.toml" in names, names
+          print(f"wheel ok: {wheel}")
+          PY

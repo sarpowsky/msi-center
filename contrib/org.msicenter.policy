@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+  "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>MSI Center</vendor>
+  <vendor_url>https://github.com/sarpowsky/msi-center</vendor_url>
+
+  <action id="org.msicenter.apply">
+    <description>Apply MSI laptop settings</description>
+    <message>Authentication is required to apply MSI laptop hardware settings</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+  </action>
+
+  <action id="org.msicenter.profiles">
+    <description>Manage MSI Center profiles</description>
+    <message>Authentication is required to change MSI Center profiles</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+  </action>
+
+  <action id="org.msicenter.experimental">
+    <description>Apply experimental MSI hardware settings (e.g. EC fan curves)</description>
+    <message>Administrator authentication is required for experimental EC operations</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>auth_admin_keep</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+  </action>
+</policyconfig>

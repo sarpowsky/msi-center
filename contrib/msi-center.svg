@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="MSI Center">
+  <title>MSI Center</title>
+  <rect x="6" y="8" width="52" height="34" rx="5" fill="#1f2937"/>
+  <rect x="10" y="12" width="44" height="26" rx="2" fill="#3b82f6"/>
+  <path d="M18 39h28l6 10H12z" fill="#111827"/>
+  <circle cx="32" cy="25" r="9" fill="#f8fafc" opacity="0.92"/>
+  <path d="M32 18v7l5 3" fill="none" stroke="#1f2937" stroke-width="2.5" stroke-linecap="round"/>
+  <rect x="22" y="52" width="20" height="3" rx="1.5" fill="#6b7280"/>
+</svg>

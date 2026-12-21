@@ -1,0 +1,14 @@
+# Board profile: metadata only. Capabilities are discovered at runtime.
+
+[board]
+id = "MS-1585"
+products = ["Katana 15 B12VGK", "Katana 15 B12VFK"]
+notes = "Reference development board. EC firmware requires msi-ec upstream support; see issue tracker."
+
+[lighting.kb_rgb]
+protocol = "msi_4zone_v1"
+vid = "0x1462"
+pid = "0x1601"
+
+[quirks]
+suggested_external_conflicts = ["mcontrolcenter", "isw", "openrgb"]

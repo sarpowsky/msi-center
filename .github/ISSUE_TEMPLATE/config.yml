@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security / privacy report
+    url: https://github.com/sarpowsky/msi-center/security/advisories/new
+    about: Please report vulnerabilities privately; never attach serials/UUIDs/HID_UNIQ.
+  - name: Migration from msi-katana-rgb
+    url: https://github.com/sarpowsky/msi-center/blob/main/docs/MSI_KATANA_RGB_MIGRATION.md
+    about: Migration steps and legacy udev rule cleanup.

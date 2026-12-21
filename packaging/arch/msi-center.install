@@ -1,0 +1,16 @@
+post_install() {
+  echo "MSI Center installed."
+  echo "Enable and start the hardware daemon: sudo systemctl enable --now msi-centered"
+  echo "Then diagnose your machine with: msi-center doctor"
+  echo "Migrating from msi-katana-rgb? Run: sudo msi-center migrate-katana-rgb"
+}
+
+post_upgrade() {
+  echo "MSI Center upgraded; restart the daemon to load new code: sudo systemctl try-restart msi-centered"
+  echo "Then check the machine with: msi-center doctor"
+}
+
+pre_remove() {
+  echo "Stop and disable the hardware daemon before removing: sudo systemctl disable --now msi-centered"
+  echo "State in /var/lib/msi-center and admin config in /etc/msi-center are left in place."
+}
