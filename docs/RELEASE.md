@@ -22,11 +22,16 @@ tag tree contained its own checksum in `PKGBUILD`):
 
 - **Asset URL:** `https://github.com/sarpowsky/msi-center/releases/download/v1.0.0/msi-center-1.0.0.tar.gz`
   (`packaging/arch/PKGBUILD` `source=` and `.SRCINFO`).
-- **Builder:** `scripts/build-release-tarball.sh [VERSION [REF [OUTPUT]]]`. It runs
-  `git archive` from the annotated tag, excludes `packaging/` (AUR packaging records the
-  archive checksum), then repacks with sorted entries, fixed owner/group/mtime and
-  `gzip -n -9` so repeated builds of the same tree are byte-identical. The archive
-  contains a single top-level `msi-center-1.0.0/` directory.
+- **Builder:** `scripts/build-release-tarball.sh [VERSION [REF [OUTPUT]]]`. It validates
+  `pyproject.toml` version at the target ref, warns if `REF` is not an annotated tag,
+  normalizes `umask 022` and file modes (`u+rwX,go+rX,go-w`), runs
+  `git -c core.autocrlf=false archive` from the annotated tag excluding `packaging/`
+  (AUR packaging records the archive checksum), then repacks with sorted entries,
+  normalized root ownership, commit-based mtime (from the latest commit touching
+  packaged files so packaging-only commits keep the hash stable) and `gzip -n -9` so
+  repeated builds of the same source tree are byte-identical across environments and
+  umasks. The archive contains a single top-level `msi-center-1.0.0/` directory and
+  its sidecar `.sha256` stores the archive basename so `sha256sum -c` works directly.
 - **Local verification:** build `dist/msi-center-1.0.0.tar.gz` twice and compare bytes,
   compute `sha256sum`, and put that real 64-hex digest in `PKGBUILD`
   `sha256sums=()`; regenerate `.SRCINFO` with `makepkg --printsrcinfo`. The checksum in
@@ -47,7 +52,7 @@ imported, release-execution changes committed, annotated tag `v1.0.0` created lo
 
 ### Code and quality gates
 
-- [x] `.venv/bin/python -m pytest` all green (437 passing in the repository checkout;
+- [x] `.venv/bin/python -m pytest` all green (440 passing in the repository checkout;
       release tarball runs with packaging/git-dependent tests skipped).
 - [x] `.venv/bin/ruff check src tests` clean.
 - [x] `.venv/bin/mypy` clean (65 source files).
@@ -102,7 +107,8 @@ imported, release-execution changes committed, annotated tag `v1.0.0` created lo
 - [x] Local git repository initialized (`main`), M1–M7 baseline and release-execution
   commits created, annotated local tag `v1.0.0` created; reproducible release tarball
   built locally and checksum recorded in PKGBUILD/.SRCINFO. **Not pushed; no remote.**
-- [ ] Push repository and `v1.0.0` tag to GitHub, upload the exact release tarball as a
+- [ ] Push repository and `v1.0.0` tag to GitHub (review commit author email /
+  GitHub noreply preference before first push), upload the exact release tarball as a
   release asset, and publish GitHub release notes from `CHANGELOG.md`; observe GitHub
   Actions (including the Arch packaging job) green.
 - [ ] Push `PKGBUILD`, `.SRCINFO`, `.install` to AUR (`msi-center`; optional
@@ -141,12 +147,16 @@ access were performed:
   string was not read from the EC in this session (raw EC access intentionally avoided),
   so it must be confirmed through the updated driver's normal `fw_version` sysfs
   attribute after a maintainer-approved driver update.
-- **Conclusion:** upstream support for the `1585EMS2.1` family exists in current
-  upstream main (0.19) and should make the reference board testable once the installed
-  DKMS package is updated, but this is **not hardware-validated** and the reference
-  machine was not changed. Do not force `firmware=` module parameters or copy another
-  board's config; do not add unverified `[fan_curve]` offsets (MS-1585 still ships
-  none).
+- **Conclusion:** the exact EC firmware string on this machine has not been read (the
+  only firm local evidence is that `msi-ec` 0.12 rejects it, so it is neither
+  `1585EMS2.110` nor `1585EMS2.115`, and BIOS moved from `E1585IMS.10A` to
+  `E1585IMS.311`). **If** the board's EC firmware is in the `1585EMS2.1xx` family
+  (presumed from upstream issue #922 on the same model, unconfirmed on this machine),
+  upstream `msi-ec` main (0.19)'s truncated `1585EMS2.1` match should accept it once
+  the installed DKMS package is updated, making the board testable — but this is **not
+  hardware-validated** and the reference machine was not changed. Do not force
+  `firmware=` module parameters or copy another board's config; do not add unverified
+  `[fan_curve]` offsets (MS-1585 still ships none).
 - **Safe maintainer verification path:** (1) update/reinstall `msi-ec` through normal
   package/upstream channels so `modinfo msi-ec` reports 0.19+; (2) power-cycle/reboot
   normally, confirm journal has no rejection and `/sys/devices/platform/msi-ec/fw_version`
@@ -170,10 +180,11 @@ access were performed:
 
 ## Known residual items at 1.0.0
 
-- M3.5: upstream `msi-ec` main 0.19 supports the `1585EMS2.1` family, but the reference
-  machine still runs the older rejecting DKMS build (0.12); M4/M5/M6 hardware smoke on a
-  supported board, physical Lighting HID/flash test and root-level systemd unit test
-  remain pending after a normal driver update.
+- M3.5: upstream `msi-ec` main 0.19 matches the `1585EMS2.1` family (expected to cover
+  the reference board if its unconfirmed EC firmware is `1585EMS2.1xx`), while the
+  reference machine still runs the older rejecting DKMS build (0.12); M4/M5/M6 hardware
+  smoke on a supported board, physical Lighting HID/flash test and root-level systemd
+  unit test remain pending after a normal driver update.
 - Local-only release state: git repository and annotated `v1.0.0` tag exist locally
   with no remote/push; release tarball `dist/msi-center-1.0.0.tar.gz` and its sha256 are
   prepared, but the exact asset is not uploaded to GitHub yet, so the PKGBUILD source URL

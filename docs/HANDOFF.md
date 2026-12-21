@@ -2,12 +2,12 @@
 
 ## Where we are
 
-- **Repository:** `/home/sarpowsky/Development/Projects/msi-center` is now a local git
-  repository on `main` (baseline import commit `b99c765` plus release-execution
-  commits), with an **annotated local tag `v1.0.0`** and **no remote configured / no
-  push** (`gh` is not authenticated). Remote publication is still pending.
+- **Repository:** local git repository on `main` (baseline import commit `b99c765` plus
+  release-execution commits), with an **annotated local tag `v1.0.0`** and **no remote
+  configured / no push** (`gh` is not authenticated). Remote publication is still
+  pending.
 - **Completed milestones:** M1 (read-only core), M2 (daemon/D-Bus/polkit/stores),
-  M3 (Lighting module migration from `/home/sarpowsky/Development/Projects/msi-katana-rgb`,
+  M3 (Lighting module migration from sibling `../msi-katana-rgb`,
   lighting CLI + PyQt6 GUI), M4 (Performance, Battery, Dashboard/System modules,
   telemetry polling, schema-driven module CLI + PyQt6 pages, doctor/status battery
   updates), M5 (Profiles & Automation: schema-versioned profiles/TOML import-export,
@@ -28,11 +28,12 @@
   at `dist/msi-center-1.0.0.tar.gz` (gitignored) plus sidecar checksum, and release
   tarball/packaging tests updated. The release asset is not uploaded yet (URL not live
   until maintainer uploads the exact local tarball).
-- **Current verification:** `437 passed` in the repository checkout via
+- **Current verification:** `440 passed` in the repository checkout via
   `.venv/bin/python -m pytest`; `.venv/bin/ruff check src tests` clean; `.venv/bin/mypy`
   clean (65 source files); `bash -n`, `desktop-file-validate`, `systemd-analyze verify`
   (with patched ExecStart), `makepkg --printsrcinfo` diff clean; release tarball builds
-  byte-identically twice and extracted tarball pytest passes with packaging/git tests
+  byte-identically across umasks (`022`/`002`/`077`), matches the pinned `PKGBUILD`
+  sha256 from `v1.0.0`, and extracted tarball pytest passes with packaging/git tests
   skipped; `namcap` absent locally.
 - **Current docs:** [README.md](../README.md), [USER_GUIDE.md](USER_GUIDE.md),
   [RELEASE.md](RELEASE.md), [CHANGELOG.md](../CHANGELOG.md),
@@ -153,7 +154,7 @@
     (`msi-perkeyrgb` targets SteelSeries, not this device); `power-profiles-daemon`
     present. Live `/sys/class/leds` has no `*::kbd_backlight` (keyboard is the 4-zone
     HID RGB device; `msiacpi::kbd_backlight` is registered by msi-ec, which is rejected).
-- Older project (protocol reference): `/home/sarpowsky/Development/Projects/msi-katana-rgb`
+- Older project (protocol reference): sibling `../msi-katana-rgb` repository
   (`src/keyboard.py`, `src/gui.py`).
 
 ## Codebase map
@@ -345,7 +346,8 @@ require external access/hardware:
    Arch/CachyOS `makepkg -si` install, upgrade and uninstall check (state in
    `/var/lib/msi-center` and `/etc` backup preserved; no unowned files deleted).
 3. Update the reference machine's `msi-ec` through normal package/upstream channels
-   (upstream main 0.19 supports `1585EMS2.1` family; installed r580/0.12 rejects it) or
+   (upstream main 0.19 matches the `1585EMS2.1` family and should accept the board if
+   its unconfirmed EC firmware is `1585EMS2.1xx`; installed r580/0.12 rejects it) or
    use another supported board, then run the hardware smoke checklist in
    `docs/RELEASE.md`: `doctor` `msi_ec_ready`, M4 performance/battery, M5
    auto-switch/boot/resume, M6 system controls and only a verified fan-curve profile in a

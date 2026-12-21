@@ -9,11 +9,14 @@
 # excluded because PKGBUILD records this archive's own sha256sum; release
 # tarballs therefore cannot contain their own checksum in packaging/.
 #
-# The archive is reproducible for a fixed ref: entries are sorted, owners are
-# normalized to root, mtimes are fixed, and gzip is invoked with -n (no
-# timestamp/filename header). Build from an annotated release tag (vX.Y.Z) and
-# upload the exact resulting file as the GitHub release asset.
+# The archive is reproducible for a fixed source tree regardless of umask:
+# entries are sorted, modes are normalized, owners are normalized to root,
+# mtime is taken from the latest commit touching packaged files (excluding
+# packaging/), and gzip is invoked with -n (no timestamp/filename header).
+# Build from an annotated release tag (vX.Y.Z) and upload the exact resulting
+# file as the GitHub release asset.
 set -euo pipefail
+umask 022
 
 version="${1:-1.0.0}"
 ref="${2:-v${version}}"
@@ -27,21 +30,43 @@ if ! git rev-parse --verify --quiet "${ref}^{commit}" >/dev/null; then
   exit 1
 fi
 
+ref_type="$(git cat-file -t "$ref" 2>/dev/null || true)"
+if [[ "$ref_type" != "tag" ]]; then
+  echo "warning: ref '${ref}' is a ${ref_type:-unknown}, not an annotated tag" >&2
+fi
+
+pyproject_version="$(
+  git show "${ref}:pyproject.toml" 2>/dev/null \
+    | sed -n 's/^version = "\([^"]*\)"/\1/p' \
+    | head -n 1
+)"
+if [[ -z "$pyproject_version" || "$pyproject_version" != "$version" ]]; then
+  echo "error: version mismatch: requested '${version}' but ${ref}:pyproject.toml has '${pyproject_version:-<missing>}'" >&2
+  exit 1
+fi
+
+commit_epoch="$(git log -1 --format=%ct "$ref" -- . ':(exclude)packaging')"
+if [[ -z "$commit_epoch" ]]; then
+  echo "error: could not determine commit timestamp for ${ref}" >&2
+  exit 1
+fi
+
 tmp_dir="$(mktemp -d)"
 trap 'rm -rf "$tmp_dir"' EXIT
 top_dir="msi-center-${version}"
 mkdir -p "${tmp_dir}/${top_dir}"
 
-git archive --format=tar "$ref" -- . ':(exclude)packaging' \
+git -c core.autocrlf=false archive --format=tar "$ref" -- . ':(exclude)packaging' \
   | tar -xf - -C "${tmp_dir}/${top_dir}"
 
 mkdir -p "$(dirname "$output")"
 LC_ALL=C TZ=UTC tar \
   --sort=name \
-  --mtime='2026-12-21 00:00:00 UTC' \
+  --mtime="@${commit_epoch}" \
+  --mode='u+rwX,go+rX,go-w' \
   --owner=0 --group=0 --numeric-owner \
   --format=gnu \
   -C "$tmp_dir" -cf - "$top_dir" \
   | gzip -n -9 > "$output"
 
-sha256sum "$output"
+(cd "$(dirname "$output")" && sha256sum "$(basename "$output")")

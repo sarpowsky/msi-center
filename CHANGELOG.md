@@ -7,22 +7,6 @@ API versioning is separate (currently **daemon API v1**, interface
 
 ## [Unreleased]
 
-### Changed
-
-- Post-1.0 release polish (M7 audit fixes): Arch CI/packaging validation (valid
-  `mypy` package, non-root builder for pytest/makepkg), udev `uaccess` rule renamed to
-  `70-msi-center.rules` (runs before systemd seat-late), polkit/dbus/hicolor-icon-theme
-  package dependencies, `check()` with checkdepends, desktop integration
-  (`HardwareSettings` category + `setDesktopFileName`), status payload `api_version`,
-  and documentation corrections.
-- Release execution (2026-12-21): local git repository initialized with annotated local
-  `v1.0.0` tag (not pushed); deterministic release source tarball builder
-  (`scripts/build-release-tarball.sh`, excludes AUR packaging to avoid a
-  self-referential checksum); `PKGBUILD`/`.SRCINFO` source switched to the GitHub
-  release asset URL with its real reproducible sha256 pinned (asset upload pending);
-  packaging tests updated for release-tarball runs and M3.5 upstream `msi-ec` 0.19
-  investigation documented.
-
 ## [1.0.0] - 2026-12-21
 
 ### Added
@@ -55,10 +39,17 @@ API versioning is separate (currently **daemon API v1**, interface
   backend, auto-first/verify/manual-last writes with failure revert and clean-shutdown
   auto revert, firmware-matched exact-board verified profiles (no offsets ship for
   MS-1585), `curve` schema/CLI/GUI editing with risk notice.
-- **M7 Packaging/docs:** production Arch `PKGBUILD`, `.SRCINFO` and install script,
-  desktop entry and icon, user guide, release/versioning checklist, changelog,
-  migration notice, issue templates, and Arch CI packaging validation.
-- Logical audits 1–8 findings fixed test-first (`docs/AUDIT.md`).
+- **M7 Packaging/docs & release execution:** production Arch `PKGBUILD`, `.SRCINFO`
+  and install script, desktop entry (`HardwareSettings` category + Wayland
+  `setDesktopFileName`) and icon, udev `uaccess` rule (`70-msi-center.rules`, running
+  before systemd `73-seat-late.rules`), polkit/dbus/hicolor-icon-theme dependencies,
+  `check()` with `checkdepends`, user guide, release/versioning checklist, changelog,
+  migration notice, issue templates, Arch CI packaging validation (valid `mypy`
+  package and non-root builder), deterministic umask-independent release source
+  tarball builder (`scripts/build-release-tarball.sh`, excluding `packaging/` to avoid
+  a self-referential checksum), `PKGBUILD`/`.SRCINFO` pinned to the GitHub release
+  asset URL and real sha256, and local git repository with annotated `v1.0.0` tag.
+- Logical audits 1–10 findings fixed test-first (`docs/AUDIT.md`).
 
 ### Changed
 
@@ -76,12 +67,15 @@ API versioning is separate (currently **daemon API v1**, interface
 ### Known limitations
 
 - **M3.5 pending hardware validation:** the reference Katana (`MS-1585`) still runs the
-  older `msi-ec` DKMS build `r580.ecd3fbd` (0.12), which rejects the firmware; upstream
-  `msi-ec` main 0.19 now matches the `1585EMS2.1` family via truncated firmware matching
-  (PR #759 merged; open issue #922), but it was not installed or hardware-validated
-  here. M4 Performance/Battery, M6 `system_controls` and experimental `fan_thermal`
-  are verified against fake sysfs/injected fixtures but not on real EC hardware for
-  that board. No unverified fan-curve offsets are shipped.
+  older `msi-ec` DKMS build `r580.ecd3fbd` (0.12), which rejects the firmware; its exact
+  EC firmware string has not been read (no raw EC access). If the board's EC firmware
+  is in the `1585EMS2.1xx` family (presumed from upstream issue #922 on the same model,
+  unconfirmed on this machine), upstream `msi-ec` main 0.19's truncated `1585EMS2.1`
+  match (PR #759 merged; open issue #922) should accept it once updated via normal
+  package channels, but it has not been installed or hardware-validated here. M4
+  Performance/Battery, M6 `system_controls` and experimental `fan_thermal` are verified
+  against fake sysfs/injected fixtures but not on real EC hardware for that board. No
+  unverified fan-curve offsets are shipped.
 - Physical Katana Lighting HID write/flash save and root-level systemd unit end-to-end
   tests are still pending real hardware/root verification.
 - Local-only release state: annotated `v1.0.0` tag and commits exist only in the local

@@ -7,9 +7,11 @@ distributions (CachyOS, Manjaro, EndeavourOS, ...). A single root daemon
 
 > **Reference hardware note:** on the development Katana 15 B12VGK (`MS-1585`), the
 > installed `msi-ec` DKMS build (`r580.ecd3fbd`, module 0.12) rejects the EC firmware
-> (`Your firmware version is not supported!`). Upstream `msi-ec` main (0.19) supports
-> the `1585EMS2.1` family via truncated firmware matching, but that driver has not been
-> installed or hardware-validated on the reference machine yet (see `docs/RELEASE.md`).
+> (`Your firmware version is not supported!`; exact EC firmware string unconfirmed).
+> Upstream `msi-ec` main (0.19) matches the `1585EMS2.1` family via truncated firmware
+> matching (expected to cover the board if its EC firmware is `1585EMS2.1xx`), but that
+> driver has not been installed or hardware-validated on the reference machine yet (see
+> `docs/RELEASE.md`).
 > Telemetry works through `msi_wmi_platform` hwmon, but EC features (performance,
 > battery limit, system controls, experimental fan curves) stay honestly unavailable
 > until a newer `msi-ec` is installed/validated (Roadmap M3.5) or you use another
@@ -43,8 +45,8 @@ scripts/build-release-tarball.sh 1.0.0 v1.0.0 /tmp/msi-center-1.0.0.tar.gz
 mkdir -p /tmp/msi-center-pkg && cp -r packaging/arch/* /tmp/msi-center-pkg/
 cp /tmp/msi-center-1.0.0.tar.gz /tmp/msi-center-pkg/
 cd /tmp/msi-center-pkg
+# Override only source= so makepkg verifies the local tarball against the pinned sha256
 sed -i 's|^source=.*|source=("msi-center-1.0.0.tar.gz")|' PKGBUILD
-sed -i "s|^sha256sums=.*|sha256sums=('$(sha256sum /tmp/msi-center-1.0.0.tar.gz | cut -d' ' -f1)')|" PKGBUILD
 makepkg -si
 ```
 
@@ -103,8 +105,9 @@ experimental fan curves depend on the `msi-ec` kernel driver.
 On the reference `MS-1585` Katana the installed older `msi-ec` build currently rejects
 the firmware; the `system_controls` module is therefore unavailable on that machine
 (neither msi-ec toggles nor `msiacpi::kbd_backlight` exist while `msi-ec` rejects the
-firmware). Upstream `msi-ec` main 0.19 supports the `1585EMS2.1` family; updating via
-normal package channels and re-running `msi-center doctor` is the safe next step (see
+firmware). Upstream `msi-ec` main 0.19 matches the `1585EMS2.1` family (expected to
+cover this board if its unconfirmed EC firmware is `1585EMS2.1xx`); updating via normal
+package channels and re-running `msi-center doctor` is the safe next step (see
 `docs/RELEASE.md`).
 
 ## CLI quick reference

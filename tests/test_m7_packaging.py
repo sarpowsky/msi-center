@@ -349,10 +349,22 @@ def test_release_tarball_script_builds_reproducible_excluding_packaging(
 ) -> None:
     assert RELEASE_TARBALL_SCRIPT.is_file()
     assert os.access(RELEASE_TARBALL_SCRIPT, os.X_OK)
-    outputs = [tmp_path / "first.tar.gz", tmp_path / "second.tar.gz"]
-    for output in outputs:
+    outputs = [
+        ("022", tmp_path / "umask022.tar.gz"),
+        ("002", tmp_path / "umask002.tar.gz"),
+        ("077", tmp_path / "umask077.tar.gz"),
+    ]
+    for mask, output in outputs:
         result = subprocess.run(
-            [str(RELEASE_TARBALL_SCRIPT), "1.0.0", "HEAD", str(output)],
+            [
+                "bash",
+                "-c",
+                'umask "$1"; exec "$2" "1.0.0" "HEAD" "$3"',
+                "_",
+                mask,
+                str(RELEASE_TARBALL_SCRIPT),
+                str(output),
+            ],
             cwd=REPO_ROOT,
             capture_output=True,
             text=True,
@@ -361,10 +373,12 @@ def test_release_tarball_script_builds_reproducible_excluding_packaging(
         assert result.returncode == 0, result.stderr
         digest = hashlib.sha256(output.read_bytes()).hexdigest()
         assert digest in result.stdout
-    assert outputs[0].read_bytes() == outputs[1].read_bytes()
+    base_bytes = outputs[0][1].read_bytes()
+    for mask, output in outputs[1:]:
+        assert output.read_bytes() == base_bytes, f"tarball changed under umask {mask}"
 
     listing = subprocess.run(
-        ["tar", "-tzf", str(outputs[0])],
+        ["tar", "-tzf", str(outputs[0][1])],
         capture_output=True,
         text=True,
         check=False,
@@ -375,6 +389,84 @@ def test_release_tarball_script_builds_reproducible_excluding_packaging(
     assert "msi-center-1.0.0/src/msi_center/__init__.py" in names
     assert "msi-center-1.0.0/tests/test_m7_packaging.py" in names
     assert not any(name.startswith("msi-center-1.0.0/packaging") for name in names)
+
+
+@pytest.mark.skipif(
+    shutil.which("git") is None or not (REPO_ROOT / ".git").exists(),
+    reason="needs a git checkout to validate release tarball version",
+)
+def test_release_tarball_script_rejects_version_mismatch(tmp_path: Path) -> None:
+    output = tmp_path / "mismatch.tar.gz"
+    result = subprocess.run(
+        [str(RELEASE_TARBALL_SCRIPT), "9.9.9", "HEAD", str(output)],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode != 0
+    assert "version" in result.stderr.lower()
+    assert not output.exists()
+
+
+@pytest.mark.skipif(
+    not PACKAGING_AVAILABLE
+    or shutil.which("git") is None
+    or not (REPO_ROOT / ".git").exists(),
+    reason="needs git checkout and packaging metadata",
+)
+def test_pkgbuild_checksum_matches_tagged_release_tarball(tmp_path: Path) -> None:
+    tag_check = subprocess.run(
+        ["git", "rev-parse", "--verify", "--quiet", "v1.0.0^{commit}"],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if tag_check.returncode != 0:
+        pytest.skip("v1.0.0 tag not created yet")
+
+    pkgbuild_check = subprocess.run(
+        [
+            "bash",
+            "-c",
+            'source "$1"; printf "%s\\n" "${sha256sums[0]}"',
+            "_",
+            str(PACKAGING / "PKGBUILD"),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert pkgbuild_check.returncode == 0, pkgbuild_check.stderr
+    pinned = pkgbuild_check.stdout.strip()
+
+    tarball = tmp_path / "msi-center-1.0.0.tar.gz"
+    build = subprocess.run(
+        [str(RELEASE_TARBALL_SCRIPT), "1.0.0", "v1.0.0", str(tarball)],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert build.returncode == 0, build.stderr
+    actual = hashlib.sha256(tarball.read_bytes()).hexdigest()
+    assert actual == pinned
+
+
+@pytest.mark.skipif(
+    not PACKAGING_AVAILABLE,
+    reason="AUR packaging is not part of the release source tarball",
+)
+def test_gitignore_excludes_makepkg_artifacts() -> None:
+    gitignore = _read(REPO_ROOT / ".gitignore")
+    for pattern in (
+        "packaging/arch/src/",
+        "packaging/arch/pkg/",
+        "packaging/arch/*.pkg.tar.*",
+        "packaging/arch/msi-center-*.tar.gz",
+    ):
+        assert pattern in gitignore, f".gitignore missing {pattern}"
 
 
 def test_udev_rule_number_activates_uaccess_before_seat_late(tmp_path: Path) -> None:

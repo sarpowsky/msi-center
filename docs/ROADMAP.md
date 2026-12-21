@@ -3,10 +3,10 @@
 > Status: M1–M7 implemented/prepared test-first and M1–M7 audit-hardened (Audit 9 fixed
 > M7 findings; Audit 10 covers release execution). Local release execution is done: git
 > repository with annotated local `v1.0.0` tag (not pushed), reproducible release
-> tarball with real sha256 in `PKGBUILD`/`.SRCINFO`, 437 passing tests. M3.5 research
-> found upstream `msi-ec` main 0.19 supports the `1585EMS2.1` family (installed DKMS
-> 0.12 on the reference machine does not), but no driver update or hardware validation
-> was performed. Hardware smoke testing for M4/M5/M6, GitHub push/CI, release-asset
+> tarball with real sha256 in `PKGBUILD`/`.SRCINFO`, 440 passing tests. M3.5 research
+> found upstream `msi-ec` main 0.19 matches the `1585EMS2.1` family (installed DKMS
+> 0.12 on the reference machine rejects the firmware; exact EC string unconfirmed),
+> and no driver update or hardware validation was performed. Hardware smoke testing for M4/M5/M6, GitHub push/CI, release-asset
 > upload, namcap package verification, AUR publication, clean-machine package
 > install/uninstall and old-repo migration notice remain external/hardware steps.
 > Revised after Claude Opus 5.5 and Antigravity Gemini 4 Neon logical audits and a
@@ -132,13 +132,14 @@ it and the old `/opt` install.
 > main (`92102fc1`, 2026-12-15, module 0.19) truncates the EC version to
 > `1585EMS2.1` and allows the Katana 15 B12 series family (`1585EMS2.1`, including
 > `1585EMS2.111`), with PR #759 merged and hwmon fan RPM added; open issue #922 reports
-> a B12VGK `1585EMS2.111` still rejected by an older driver. Support therefore exists
-> upstream, but was **not installed or hardware-validated** here (no DKMS/EC changes or
-> raw EC access). The reference DMI BIOS observed during release prep is
-> `E1585IMS.311` (earlier docs recorded `E1585IMS.10A`); confirm EC firmware via
-> `fw_version` after a normal driver update. Safe steps are documented in
-> `docs/RELEASE.md` ("M3.5 upstream msi-ec investigation"); `doctor` still reports
-> `msi_ec_unsupported_firmware` until the maintainer updates the driver.
+> a B12VGK `1585EMS2.111` still rejected by an older driver. If the reference board's
+> EC firmware is indeed `1585EMS2.1xx` (presumed from #922, unconfirmed because raw EC
+> access was intentionally avoided and BIOS moved from `E1585IMS.10A` to
+> `E1585IMS.311`), upstream 0.19 should accept it once updated — but it was **not
+> installed or hardware-validated** here. Confirm EC firmware via `fw_version` after a
+> normal driver update. Safe steps are documented in `docs/RELEASE.md` ("M3.5 upstream
+> msi-ec investigation"); `doctor` still reports `msi_ec_unsupported_firmware` until
+> the maintainer updates the driver.
 
 - Keep the installed `msi-ec` updated through normal package/upstream channels; do
   not force `firmware=` parameters or copy another board's config.
@@ -233,7 +234,7 @@ report; guide explains risks and how to reset.
 
 > **Status:** release artifacts prepared (version 1.0.0, daemon API v1, production
 > PKGBUILD/.SRCINFO/install script, desktop/icon, user/release docs, changelog,
-> migration notice, issue templates, Arch CI job; 437 hardware-free tests). Local
+> migration notice, issue templates, Arch CI job; 440 hardware-free tests). Local
 > release execution completed: git repository initialized, annotated local `v1.0.0` tag
 > created, reproducible source tarball built with real sha256 in PKGBUILD/.SRCINFO
 > (release asset upload pending). Actual GitHub push/CI/release asset upload, AUR

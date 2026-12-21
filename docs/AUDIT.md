@@ -395,3 +395,40 @@ remain explicitly pending: a real GitHub Actions Arch run and package-level `nam
 observation (namcap absent locally), AUR publication, git tag + real release-tarball
 checksum replacing `SKIP`, clean-machine `pacman` install/upgrade/uninstall test, and
 hardware smoke tests/M3.5.
+
+---
+
+## Audit 10 — Release execution (2026-12-21)
+
+- **Reviewer:** Claude Opus 5.5 (read-only logical audit of git history, release tarball builder, PKGBUILD/checksum pinning, M3.5 documentation, privacy, and test coverage)
+- **Scope:** Local release execution (`scripts/build-release-tarball.sh`, `packaging/arch/PKGBUILD`, `packaging/arch/.SRCINFO`, `.gitignore`, `tests/test_m7_packaging.py`, `CHANGELOG.md`, `README.md`, `docs/RELEASE.md`, `docs/ROADMAP.md`, `docs/USER_GUIDE.md`, `docs/ARCHITECTURE.md`, `docs/HANDOFF.md`)
+
+### Findings & resolution
+
+| ID | Severity | Finding | Resolution |
+|---|---|---|---|
+| H1 | High | Docs claimed annotated `v1.0.0` tag existed while `git tag -l` was empty | Completed all non-packaging fixes, pinned checksum in a clean packaging-only commit, and created annotated local tag `v1.0.0` as the final step before verifying |
+| H2 | High | Docs marked Audit 10 complete while `docs/AUDIT.md` stopped at Audit 9 | Added this Audit 10 section with all findings and resolutions |
+| H3 | High | `scripts/build-release-tarball.sh` output depended on builder's `umask` (`022` vs `002` vs `077` gave different hashes) | Added `umask 022`, `git -c core.autocrlf=false archive`, and `tar --mode='u+rwX,go+rX,go-w'`; added umask `022`/`002`/`077` byte-identity test |
+| M1 | Medium | Temporary `temp: release execution prep for hash computation` commit at HEAD | Replaced with clean release-execution and packaging-pin commits before tagging `v1.0.0` |
+| M2 | Medium | `CHANGELOG.md` placed 1.0.0 polish and release-execution entries under `[Unreleased]` instead of `[1.0.0]` | Moved 1.0.0 entries into `[1.0.0]` while keeping an empty `## [Unreleased]` heading |
+| M3 | Medium | M3.5 conclusion overstated certainty (`1585EMS2.111` was inferred from upstream issue #922, not read from this machine's EC; BIOS changed `10A` -> `311`) | Reworded M3.5 across `RELEASE.md`, `ROADMAP.md`, `USER_GUIDE.md`, `CHANGELOG.md`, `README.md`, `HANDOFF.md` to be explicitly conditional on unconfirmed EC firmware |
+| M4 | Medium | No test verified `PKGBUILD` `sha256sums[0]` against an actual build from `v1.0.0` | Added `test_pkgbuild_checksum_matches_tagged_release_tarball` (runs when `packaging/` and `v1.0.0` tag exist) |
+| L1 | Low | `docs/USER_GUIDE.md` local `makepkg` instructions overwrote `sha256sums=` instead of verifying against the pinned checksum | Updated instructions to override only `source=` so `makepkg` verifies the local tarball against the pinned sha256 |
+| L2 | Low | Hard-coded `--mtime` in tarball builder, no `pyproject.toml` version check, no warning for non-tag refs | Switched `--mtime` to latest commit touching packaged files (`git log -1 --format=%ct "$ref" -- . ':(exclude)packaging'`), added `pyproject.toml` version check + test, added non-tag warning |
+| L3 | Low | Sidecar `.sha256` stored `dist/msi-center-1.0.0.tar.gz` instead of basename, breaking `sha256sum -c` next to uploaded asset | Builder now runs `sha256sum` inside output directory so `.sha256` records `msi-center-1.0.0.tar.gz` |
+| L4 | Low | `.gitignore` did not exclude `makepkg` build artifacts under `packaging/arch/` | Added `packaging/arch/src/`, `packaging/arch/pkg/`, `packaging/arch/*.pkg.tar.*`, `packaging/arch/msi-center-*.tar.gz` and test |
+| L5 | Low | Privacy/placeholder polish: absolute `/home/...` paths in `HANDOFF.md`, `E1585IMS.10A` in `ARCHITECTURE.md` `[fan_curve]` example, personal author email note before push | Replaced absolute home paths in `HANDOFF.md`, labeled `ARCHITECTURE.md` `[fan_curve]` example as placeholder only, added pre-push author-email check note in `RELEASE.md` |
+| L6 | Low | Arch CI container (`archlinux:base-devel`) has no `git`, so git-dependent tarball tests skip there (still run in Ubuntu CI job) | Noted as expected behavior; Ubuntu CI executes the full git tarball suite |
+
+### Disposition
+
+All Audit 10 findings fixed test-first. Test suite grew from 437 to 440 passing tests in
+the repository checkout (433 passed, 7 skipped in the extracted release tarball where
+`packaging/` and `.git` are absent). `ruff check src tests`, `mypy` (65 source files),
+`bash -n`, `desktop-file-validate`, patched `systemd-analyze verify`, `makepkg
+--printsrcinfo` diff, umask-invariant tarball reproducibility (`022`/`002`/`077`),
+`sha256sum -c`, and `v1.0.0` tag-to-PKGBUILD checksum verification all pass. External
+maintainer/hardware items remain explicitly pending: GitHub remote/push/CI/asset upload,
+AUR publication, `namcap` observation, clean-machine `pacman` install/upgrade/uninstall,
+migration notice publication, and M3.5/hardware smoke tests.

@@ -15,7 +15,7 @@ A modular control center for MSI laptops on Arch Linux and Arch-based distributi
 > (app/package version **1.0.0**, daemon API **v1**). Release execution also includes a
 > local git repository with an annotated local `v1.0.0` tag (not pushed), a reproducible
 > source tarball with its real sha256 recorded in `PKGBUILD`/`.SRCINFO`, and a documented
-> M3.5 upstream `msi-ec` investigation. 437 passing tests, including M5–M7 audit fixes
+> M3.5 upstream `msi-ec` investigation. 440 passing tests, including M5–M7 audit fixes
 > (Audits 7–10). Actual GitHub push/CI, release-asset upload, AUR publication, namcap
 > package verification, clean-machine install/uninstall and hardware smoke tests remain
 > pending maintainer/hardware steps. See [Architecture](docs/ARCHITECTURE.md),
@@ -23,9 +23,11 @@ A modular control center for MSI laptops on Arch Linux and Arch-based distributi
 >
 > **Reference hardware note:** on the development Katana 15 B12VGK (`MS-1585`), the
 > installed `msi-ec` DKMS build (`r580.ecd3fbd`, module version 0.12) rejects the EC
-> firmware (`Your firmware version is not supported!`). Upstream `msi-ec` main (module
-> version 0.19) now matches the `1585EMS2.1` firmware family via truncated firmware
-> matching, but that newer driver has not been installed or hardware-validated here.
+> firmware (`Your firmware version is not supported!`; exact EC firmware string
+> unconfirmed without raw EC access). Upstream `msi-ec` main (module version 0.19)
+> matches the `1585EMS2.1` firmware family via truncated firmware matching (expected to
+> cover the board if its EC firmware is `1585EMS2.1xx`), but that newer driver has not
+> been installed or hardware-validated here.
 > Basic telemetry works through the `msi_wmi_platform` hwmon device, but EC-based
 > features (performance, battery limit, system toggles) remain unvalidated on this
 > machine until the maintainer updates `msi-ec` via normal package channels and runs

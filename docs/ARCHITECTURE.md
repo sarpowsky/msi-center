@@ -449,7 +449,8 @@ pid = "0x1601"
 [quirks]
 suggested_external_conflicts = ["mcontrolcenter", "isw", "openrgb"]
 
-# Optional, only with hardware-verified offsets; not present for MS-1585.
+# Illustrative schema example only (hardware-verified offsets are required;
+# MS-1585 does not ship a [fan_curve] section and the BIOS version below is a placeholder).
 [fan_curve]
 verified = true
 mode_register = "0x2c"
@@ -460,7 +461,7 @@ max_points = 5
 temp_min = 40
 temp_max = 90
 min_top_fan = 80
-bios_versions = ["E1585IMS.10A"]
+bios_versions = ["E1585IMS.10A"]  # placeholder example only
 ec_fw_versions = []
 ```
 
