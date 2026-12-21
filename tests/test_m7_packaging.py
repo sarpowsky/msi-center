@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import os
 import re
 import shutil
@@ -13,6 +14,8 @@ import pytest
 REPO_ROOT = Path(__file__).resolve().parent.parent
 PACKAGING = REPO_ROOT / "packaging" / "arch"
 CONTRIB = REPO_ROOT / "contrib"
+PACKAGING_AVAILABLE = (PACKAGING / "PKGBUILD").is_file()
+RELEASE_TARBALL_SCRIPT = REPO_ROOT / "scripts" / "build-release-tarball.sh"
 
 
 def _read(path: Path) -> str:
@@ -34,6 +37,10 @@ def test_app_and_metadata_versions_are_synchronized_semver() -> None:
     assert "API version 1" in changelog or "daemon api v1" in changelog.lower()
 
 
+@pytest.mark.skipif(
+    not PACKAGING_AVAILABLE,
+    reason="AUR packaging is not part of the release source tarball",
+)
 def test_pkgbuild_is_valid_and_installs_expected_layout() -> None:
     pkgbuild_path = PACKAGING / "PKGBUILD"
     assert pkgbuild_path.is_file()
@@ -268,6 +275,10 @@ def test_migration_command_and_legacy_cleanup_are_documented_and_tested() -> Non
     hasattr(os, "geteuid") and os.geteuid() == 0,
     reason="makepkg refuses to run as root",
 )
+@pytest.mark.skipif(
+    not PACKAGING_AVAILABLE,
+    reason="AUR packaging is not part of the release source tarball",
+)
 def test_srcinfo_matches_pkgbuild_metadata() -> None:
     result = subprocess.run(
         [
@@ -292,6 +303,78 @@ def test_srcinfo_matches_pkgbuild_metadata() -> None:
     )
     assert srcinfo.returncode == 0, srcinfo.stderr
     assert srcinfo.stdout == _read(PACKAGING / ".SRCINFO")
+
+
+@pytest.mark.skipif(
+    not PACKAGING_AVAILABLE,
+    reason="AUR packaging is not part of the release source tarball",
+)
+def test_pkgbuild_source_pins_published_release_asset_checksum() -> None:
+    result = subprocess.run(
+        [
+            "bash",
+            "-c",
+            'source "$1"; printf "%s\\n%s\\n" "${source[0]}" "${sha256sums[0]}"',
+            "_",
+            str(PACKAGING / "PKGBUILD"),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    source_line, checksum = result.stdout.splitlines()
+    assert source_line == (
+        "msi-center-1.0.0.tar.gz::"
+        "https://github.com/sarpowsky/msi-center/releases/download/v1.0.0/"
+        "msi-center-1.0.0.tar.gz"
+    )
+    assert "archive/refs/tags" not in source_line
+    assert re.fullmatch(r"[0-9a-f]{64}", checksum)
+    assert checksum != "SKIP"
+
+    srcinfo = _read(PACKAGING / ".SRCINFO")
+    assert f"source = {source_line}" in srcinfo
+    assert f"sha256sums = {checksum}" in srcinfo
+    assert "archive/refs/tags" not in srcinfo
+    assert "sha256sums = SKIP" not in srcinfo
+
+
+@pytest.mark.skipif(
+    shutil.which("git") is None or not (REPO_ROOT / ".git").exists(),
+    reason="needs a git checkout to build a release tarball from a ref",
+)
+def test_release_tarball_script_builds_reproducible_excluding_packaging(
+    tmp_path: Path,
+) -> None:
+    assert RELEASE_TARBALL_SCRIPT.is_file()
+    assert os.access(RELEASE_TARBALL_SCRIPT, os.X_OK)
+    outputs = [tmp_path / "first.tar.gz", tmp_path / "second.tar.gz"]
+    for output in outputs:
+        result = subprocess.run(
+            [str(RELEASE_TARBALL_SCRIPT), "1.0.0", "HEAD", str(output)],
+            cwd=REPO_ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert result.returncode == 0, result.stderr
+        digest = hashlib.sha256(output.read_bytes()).hexdigest()
+        assert digest in result.stdout
+    assert outputs[0].read_bytes() == outputs[1].read_bytes()
+
+    listing = subprocess.run(
+        ["tar", "-tzf", str(outputs[0])],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert listing.returncode == 0, listing.stderr
+    names = listing.stdout.splitlines()
+    assert "msi-center-1.0.0/pyproject.toml" in names
+    assert "msi-center-1.0.0/src/msi_center/__init__.py" in names
+    assert "msi-center-1.0.0/tests/test_m7_packaging.py" in names
+    assert not any(name.startswith("msi-center-1.0.0/packaging") for name in names)
 
 
 def test_udev_rule_number_activates_uaccess_before_seat_late(tmp_path: Path) -> None:

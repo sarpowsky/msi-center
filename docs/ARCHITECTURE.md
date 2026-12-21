@@ -8,10 +8,13 @@
 > board-profiled ec_sys fan curves, system_controls toggles/LED backlight, board-profile
 > workflow) and M7 (production Arch packaging, desktop/icon assets, user/release docs,
 > changelog/migration notice, issue templates, Arch CI packaging validation; app 1.0.0,
-> daemon API v1) prepared test-first and audit-hardened (Audit 9). Actual GitHub CI run,
-> AUR publishing/git tagging, namcap package verification and hardware smoke tests
-> remain release operations. Revised after Claude Opus 5.5 and Antigravity Gemini 4 Neon
-> audits (see [AUDIT.md](AUDIT.md)).
+> daemon API v1) prepared test-first and audit-hardened (Audit 9; Audit 10 release
+> execution). Local release execution now includes git repository/annotated local tag
+> `v1.0.0`, reproducible release tarball with real sha256 in PKGBUILD/.SRCINFO, and
+> documented M3.5 upstream `msi-ec` 0.19 investigation. Actual GitHub push/CI/release
+> asset upload, AUR publishing, namcap package verification and hardware smoke tests
+> remain release/hardware operations. Revised after Claude Opus 5.5 and Antigravity
+> Gemini 4 Neon audits (see [AUDIT.md](AUDIT.md)).
 
 ## 1. Scope and non-goals
 
@@ -45,12 +48,14 @@ assumption):
 
 - MSI Katana 15 B12VGK, DMI board `MS-1585`, CachyOS (Arch-based).
 - HID `1462:1601` ("MysticLight MS-1565") for 4-zone keyboard RGB.
-- `msi-ec` DKMS (`msi-ec-dkms-git`) is installed and listed in
-  `/etc/modules-load.d/msi-ec.conf` (and `msi.conf`), but the kernel rejects it at
+- `msi-ec` DKMS (`msi-ec-dkms-git`, installed `r580.ecd3fbd` = module 0.12) is listed
+  in `/etc/modules-load.d/msi-ec.conf` (and `msi.conf`), but the kernel rejects it at
   boot: `msi_ec: Your firmware version is not supported!`. There is **no**
-  `/sys/devices/platform/msi-ec` device, and a reboot will not fix it — this EC
-  firmware needs a configuration added upstream. `doctor` must detect this state from
-  the kernel log and report reason code `msi_ec_unsupported_firmware`.
+  `/sys/devices/platform/msi-ec` device; this exact allowlist lacks
+  `1585EMS2.111`. Upstream main 0.19 uses truncated `1585EMS2.1` family matching
+  (2026-12-21 research, not installed/validated here). `doctor` must detect this state
+  and report reason code `msi_ec_unsupported_firmware` until the driver is updated and
+  validated.
 - `msi_wmi_platform` is loaded and provides an hwmon device with working fan inputs
   (`fan1_input`, `fan2_input`), so basic telemetry works even without `msi-ec`.
 - `isw` (`isw-ec_sys.conf`) loads `ec_sys` with `write_support=1` system-wide. This is
@@ -661,8 +666,12 @@ configurations or fan-curve offsets — those belong upstream in `msi-ec`.
   - `/etc/msi-center/config.toml` marked in `backup=(...)`;
   - docs/licenses under `/usr/share/doc/msi-center` and `/usr/share/licenses/msi-center`.
 - **Repository:** `packaging/arch/PKGBUILD`, `.SRCINFO`, `msi-center.install` (with
-  `post_install`/`post_upgrade` guidance; release tarball checksum must replace `SKIP`
-  before AUR publishing). `docs/USER_GUIDE.md`, `docs/RELEASE.md`, `CHANGELOG.md`,
+  `post_install`/`post_upgrade` guidance; `source=` points to the deterministic GitHub
+  release asset `msi-center-$pkgver.tar.gz` produced by
+  `scripts/build-release-tarball.sh`, with the real sha256 pinned in `PKGBUILD`/
+  `.SRCINFO`; AUR packaging is excluded from the source tarball to avoid a
+  self-referential checksum, and the exact asset upload remains a maintainer step).
+  `docs/USER_GUIDE.md`, `docs/RELEASE.md`, `CHANGELOG.md`,
   `docs/MSI_KATANA_RGB_MIGRATION.md`, issue templates and an Arch container CI job
   (ruff/mypy/pytest, desktop-file-validate, systemd-analyze verify, namcap, SRCINFO
   diff, wheel build) support the 1.0 release process.

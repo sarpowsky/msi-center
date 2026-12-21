@@ -15,6 +15,13 @@ API versioning is separate (currently **daemon API v1**, interface
   package dependencies, `check()` with checkdepends, desktop integration
   (`HardwareSettings` category + `setDesktopFileName`), status payload `api_version`,
   and documentation corrections.
+- Release execution (2026-12-21): local git repository initialized with annotated local
+  `v1.0.0` tag (not pushed); deterministic release source tarball builder
+  (`scripts/build-release-tarball.sh`, excludes AUR packaging to avoid a
+  self-referential checksum); `PKGBUILD`/`.SRCINFO` source switched to the GitHub
+  release asset URL with its real reproducible sha256 pinned (asset upload pending);
+  packaging tests updated for release-tarball runs and M3.5 upstream `msi-ec` 0.19
+  investigation documented.
 
 ## [1.0.0] - 2026-12-21
 
@@ -68,11 +75,17 @@ API versioning is separate (currently **daemon API v1**, interface
 
 ### Known limitations
 
-- **M3.5 pending:** the reference Katana (`MS-1585`) EC firmware is rejected by
-  upstream `msi-ec`; M4 Performance/Battery, M6 `system_controls` and experimental
-  `fan_thermal` are verified against fake sysfs/injected fixtures but not on real EC
-  hardware for that board. No unverified fan-curve offsets are shipped.
+- **M3.5 pending hardware validation:** the reference Katana (`MS-1585`) still runs the
+  older `msi-ec` DKMS build `r580.ecd3fbd` (0.12), which rejects the firmware; upstream
+  `msi-ec` main 0.19 now matches the `1585EMS2.1` family via truncated firmware matching
+  (PR #759 merged; open issue #922), but it was not installed or hardware-validated
+  here. M4 Performance/Battery, M6 `system_controls` and experimental `fan_thermal`
+  are verified against fake sysfs/injected fixtures but not on real EC hardware for
+  that board. No unverified fan-curve offsets are shipped.
 - Physical Katana Lighting HID write/flash save and root-level systemd unit end-to-end
   tests are still pending real hardware/root verification.
-- AUR publication, release git tagging and a clean-machine package install/uninstall
-  test remain maintainer release steps (artifacts and static/CI checks are included).
+- Local-only release state: annotated `v1.0.0` tag and commits exist only in the local
+  repository (no remote/push); the reproducible release tarball and pinned sha256 are
+  prepared, but the exact asset upload to GitHub, GitHub Actions run/release notes, AUR
+  publication, `namcap` observation and a clean-machine package install/upgrade/uninstall
+  test remain maintainer release steps.

@@ -31,7 +31,10 @@ optdepends=(
 )
 backup=('etc/msi-center/config.toml')
 install=msi-center.install
-source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+# Release asset built reproducibly from the annotated release tag by
+# scripts/build-release-tarball.sh (not GitHub's auto-generated tag archive,
+# whose checksum can change). The checksum below must match the uploaded asset.
+source=("$pkgname-$pkgver.tar.gz::$url/releases/download/v$pkgver/$pkgname-$pkgver.tar.gz")
 sha256sums=('SKIP')
 
 build() {

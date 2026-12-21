@@ -5,11 +5,14 @@ distributions (CachyOS, Manjaro, EndeavourOS, ...). A single root daemon
 (`msi-centered`) owns hardware access; the CLI (`msi-center`) and PyQt6 GUI
 (`msi-center-gui`) are unprivileged D-Bus clients.
 
-> **Reference hardware note:** on the development Katana 15 B12VGK (`MS-1585`),
-> `msi-ec` rejects the installed EC firmware (`Your firmware version is not supported!`).
+> **Reference hardware note:** on the development Katana 15 B12VGK (`MS-1585`), the
+> installed `msi-ec` DKMS build (`r580.ecd3fbd`, module 0.12) rejects the EC firmware
+> (`Your firmware version is not supported!`). Upstream `msi-ec` main (0.19) supports
+> the `1585EMS2.1` family via truncated firmware matching, but that driver has not been
+> installed or hardware-validated on the reference machine yet (see `docs/RELEASE.md`).
 > Telemetry works through `msi_wmi_platform` hwmon, but EC features (performance,
 > battery limit, system controls, experimental fan curves) stay honestly unavailable
-> until upstream `msi-ec` supports this firmware (Roadmap M3.5) or you use another
+> until a newer `msi-ec` is installed/validated (Roadmap M3.5) or you use another
 > supported MSI board.
 
 ## Installation
@@ -28,21 +31,28 @@ makepkg -si
 
 ### Build the package locally from a checkout (before AUR/tag publication)
 
-The PKGBUILD's default `source=` expects the tagged `v1.0.0` release tarball. From a
-local checkout you can build an equivalent tarball and override the source locally:
+The PKGBUILD's default `source=` points to the GitHub release asset
+`https://github.com/sarpowsky/msi-center/releases/download/v1.0.0/msi-center-1.0.0.tar.gz`
+with its pinned sha256 in `packaging/arch/PKGBUILD`. That asset is uploaded as a
+maintainer release step; until it is live, build the reproducible tarball from the
+local annotated `v1.0.0` tag and override the source locally:
 
 ```bash
-# from the msi-center checkout (parent directory of packaging/)
-tar --exclude=.venv --exclude=.git --exclude='__pycache__' --exclude='.mypy_cache'     --exclude='.pytest_cache' --exclude='.ruff_cache' --exclude=dist --exclude=build     --transform 's,^\.,msi-center-1.0.0,' -czf /tmp/msi-center-1.0.0.tar.gz .
+# from the msi-center git checkout (requires the v1.0.0 tag)
+scripts/build-release-tarball.sh 1.0.0 v1.0.0 /tmp/msi-center-1.0.0.tar.gz
 mkdir -p /tmp/msi-center-pkg && cp -r packaging/arch/* /tmp/msi-center-pkg/
+cp /tmp/msi-center-1.0.0.tar.gz /tmp/msi-center-pkg/
 cd /tmp/msi-center-pkg
 sed -i 's|^source=.*|source=("msi-center-1.0.0.tar.gz")|' PKGBUILD
-cp /tmp/msi-center-1.0.0.tar.gz .
+sed -i "s|^sha256sums=.*|sha256sums=('$(sha256sum /tmp/msi-center-1.0.0.tar.gz | cut -d' ' -f1)')|" PKGBUILD
 makepkg -si
 ```
 
-Alternatively, for development use the source install (`pip install -e '.[dev]'`)
-below. Mark the AUR steps as pending until the package is actually published.
+The tarball intentionally excludes `packaging/` (so its contents do not contain the
+self-referential PKGBUILD checksum), is deterministic for a fixed tag, and matches the
+uploaded release asset byte-for-byte. Alternatively, for development use the source
+install (`pip install -e '.[dev]'`) below. AUR publication remains pending until the
+release asset is live.
 
 The package installs:
 
@@ -90,9 +100,12 @@ experimental fan curves depend on the `msi-ec` kernel driver.
 3. Never force a similar-looking EC configuration: different EC memory maps can write
    the wrong registers. Contribute EC firmware data to upstream `msi-ec` instead.
 
-On the reference `MS-1585` Katana the firmware is currently rejected by `msi-ec`; the
-`system_controls` module is therefore unavailable on that machine (neither msi-ec
-toggles nor `msiacpi::kbd_backlight` exist while `msi-ec` rejects the firmware).
+On the reference `MS-1585` Katana the installed older `msi-ec` build currently rejects
+the firmware; the `system_controls` module is therefore unavailable on that machine
+(neither msi-ec toggles nor `msiacpi::kbd_backlight` exist while `msi-ec` rejects the
+firmware). Upstream `msi-ec` main 0.19 supports the `1585EMS2.1` family; updating via
+normal package channels and re-running `msi-center doctor` is the safe next step (see
+`docs/RELEASE.md`).
 
 ## CLI quick reference
 

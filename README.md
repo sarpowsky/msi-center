@@ -12,19 +12,27 @@ A modular control center for MSI laptops on Arch Linux and Arch-based distributi
 > `system_controls` msi-ec toggles/LED backlight, board-profile contribution workflow)
 > are implemented test-first; M7 packaging, desktop/icon assets, user/release docs,
 > changelog, migration notice, issue templates and Arch CI packaging job are prepared
-> (app/package version **1.0.0**, daemon API **v1**). 435 passing tests, including
-> M5–M7 audit fixes (Audits 7–9). Actual GitHub CI/AUR publication, git tagging, namcap
-> package verification and hardware smoke tests remain pending. See
-> [Architecture](docs/ARCHITECTURE.md),
+> (app/package version **1.0.0**, daemon API **v1**). Release execution also includes a
+> local git repository with an annotated local `v1.0.0` tag (not pushed), a reproducible
+> source tarball with its real sha256 recorded in `PKGBUILD`/`.SRCINFO`, and a documented
+> M3.5 upstream `msi-ec` investigation. 437 passing tests, including M5–M7 audit fixes
+> (Audits 7–10). Actual GitHub push/CI, release-asset upload, AUR publication, namcap
+> package verification, clean-machine install/uninstall and hardware smoke tests remain
+> pending maintainer/hardware steps. See [Architecture](docs/ARCHITECTURE.md),
 > [Roadmap](docs/ROADMAP.md) and [Audit log](docs/AUDIT.md).
 >
 > **Reference hardware note:** on the development Katana 15 B12VGK (`MS-1585`), the
-> installed `msi-ec` rejects the EC firmware (`Your firmware version is not supported!`).
+> installed `msi-ec` DKMS build (`r580.ecd3fbd`, module version 0.12) rejects the EC
+> firmware (`Your firmware version is not supported!`). Upstream `msi-ec` main (module
+> version 0.19) now matches the `1585EMS2.1` firmware family via truncated firmware
+> matching, but that newer driver has not been installed or hardware-validated here.
 > Basic telemetry works through the `msi_wmi_platform` hwmon device, but EC-based
-> features (performance, battery limit, system toggles) need upstream `msi-ec` support
-> first (see Roadmap M3.5). M4 Performance/Battery modules are verified against fake
-> sysfs fixtures and report `msi_ec_unsupported_firmware` honestly on this machine; a
-> hardware smoke test on an `msi-ec`-supported board is still pending.
+> features (performance, battery limit, system toggles) remain unvalidated on this
+> machine until the maintainer updates `msi-ec` via normal package channels and runs
+> the hardware smoke checklist (see Roadmap M3.5 and `docs/RELEASE.md`). M4
+> Performance/Battery modules are verified against fake sysfs fixtures and report
+> `msi_ec_unsupported_firmware` honestly on this machine; a hardware smoke test on an
+> `msi-ec`-supported board is still pending.
 
 ## Goal
 
@@ -377,6 +385,8 @@ QT_QPA_PLATFORM=offscreen .venv/bin/msi-center-gui --version
 bash -n packaging/arch/PKGBUILD packaging/arch/msi-center.install
 desktop-file-validate contrib/msi-center.desktop
 (cd packaging/arch && makepkg --printsrcinfo | diff -u .SRCINFO -)
+# reproducible release source tarball (excludes AUR packaging; upload as release asset)
+scripts/build-release-tarball.sh 1.0.0 v1.0.0 dist/msi-center-1.0.0.tar.gz
 ```
 
 Tests spawn a private `dbus-daemon` and a real daemon subprocess (or an in-process
@@ -399,8 +409,9 @@ implementation to pass, then refactor with lint/type checks green.
 | **Profiles & Automation** | Named profiles spanning all modules, auto-switch on AC/battery or power-profile changes, boot/resume restore, import/export | Core profile + automation engine | M5 (fake sysfs/private-bus verified; GUI page) |
 | *GPU & Display (deferred)* | GPU status and external-tool hints — post-1.0, not promised in 1.x | `hwmon`, `/proc` | post-1.0 |
 
-EC-based rows are gated on upstream `msi-ec` support for the test machine's firmware
-(Roadmap M3.5). Cross-cutting pieces: **daemon** (`msi-centered`, single intended
+EC-based rows are gated on an installed `msi-ec` driver that accepts the test machine's
+firmware (upstream main 0.19 supports the `1585EMS2.1` family; the reference machine
+still runs the older rejecting DKMS build, see Roadmap M3.5). Cross-cutting pieces: **daemon** (`msi-centered`, single intended
 hardware writer), **CLI** (`msi-center`), **GUI** (PyQt6 desktop app with module pages),
 packaging for Arch / AUR, udev rules (`uaccess` only), D-Bus + polkit policies, systemd
 unit. A tray client is deferred post-1.0.

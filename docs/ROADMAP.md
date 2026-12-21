@@ -1,11 +1,16 @@
 # Roadmap
 
 > Status: M1–M7 implemented/prepared test-first and M1–M7 audit-hardened (Audit 9 fixed
-> M7 findings). Hardware smoke testing for M4/M5/M6, an actual GitHub Arch CI run,
-> namcap package verification, AUR publish/git tagging and clean-machine package
-> install/uninstall remain pending M3.5 upstream `msi-ec` support / external release
-> access. Revised after Claude Opus 5.5 and Antigravity Gemini 4 Neon logical audits and
-> a verification pass (see [AUDIT.md](AUDIT.md)).
+> M7 findings; Audit 10 covers release execution). Local release execution is done: git
+> repository with annotated local `v1.0.0` tag (not pushed), reproducible release
+> tarball with real sha256 in `PKGBUILD`/`.SRCINFO`, 437 passing tests. M3.5 research
+> found upstream `msi-ec` main 0.19 supports the `1585EMS2.1` family (installed DKMS
+> 0.12 on the reference machine does not), but no driver update or hardware validation
+> was performed. Hardware smoke testing for M4/M5/M6, GitHub push/CI, release-asset
+> upload, namcap package verification, AUR publication, clean-machine package
+> install/uninstall and old-repo migration notice remain external/hardware steps.
+> Revised after Claude Opus 5.5 and Antigravity Gemini 4 Neon logical audits and a
+> verification pass (see [AUDIT.md](AUDIT.md)).
 
 ## Milestone overview
 
@@ -120,21 +125,31 @@ it and the old `/opt` install.
 
 ## M3.5 / M4 prerequisite — EC firmware enablement on the test machine
 
-> The reference Katana (`MS-1585`) EC firmware is currently rejected by `msi-ec`
-> (`Your firmware version is not supported!`). Performance, Battery, Super Battery and
-> EC-based toggles have **no testable backend** on it until this is solved.
+> **2026-12-21 research update:** the reference machine still runs the installed DKMS
+> build `msi-ec-dkms-git r580.ecd3fbd` (module 0.12), which rejects the firmware
+> (`Your firmware version is not supported!`); its exact allowlist includes
+> `1585EMS2.110`/`1585EMS2.115` but not `1585EMS2.111`. Upstream `MControlSuite/msi-ec`
+> main (`92102fc1`, 2026-12-15, module 0.19) truncates the EC version to
+> `1585EMS2.1` and allows the Katana 15 B12 series family (`1585EMS2.1`, including
+> `1585EMS2.111`), with PR #759 merged and hwmon fan RPM added; open issue #922 reports
+> a B12VGK `1585EMS2.111` still rejected by an older driver. Support therefore exists
+> upstream, but was **not installed or hardware-validated** here (no DKMS/EC changes or
+> raw EC access). The reference DMI BIOS observed during release prep is
+> `E1585IMS.311` (earlier docs recorded `E1585IMS.10A`); confirm EC firmware via
+> `fw_version` after a normal driver update. Safe steps are documented in
+> `docs/RELEASE.md` ("M3.5 upstream msi-ec investigation"); `doctor` still reports
+> `msi_ec_unsupported_firmware` until the maintainer updates the driver.
 
-- Capture EC firmware version/report (`fw_version`, EC dump via existing upstream
-  procedure) and contribute a configuration to upstream `msi-ec`, or test only
-  upstream-sanctioned/pre-approved configs via the upstream guidance.
+- Keep the installed `msi-ec` updated through normal package/upstream channels; do
+  not force `firmware=` parameters or copy another board's config.
 - **Safety:** never force an arbitrary config merely because firmware names look
   similar — different EC memory maps can write to the wrong addresses. Only use configs
   approved or merged upstream for this EC firmware.
-- Track upstream issue/PR; `doctor` reports `msi_ec_unsupported_firmware` meanwhile.
 - Gate M4/M6 hardware testing on `msi-ec` loading on the reference machine, or arrange
-  a second supported MSI test device. M4 implementation against fake sysfs may start
-  earlier, but cannot be considered complete without hardware validation on at least
-  one supported board.
+  a second supported MSI test device. M4 implementation against fake sysfs is complete,
+  but cannot be considered hardware-validated without smoke testing on at least one
+  supported board. No `[fan_curve]` offsets are added for MS-1585 until hardware
+  verification.
 
 ## M4 — Performance, Battery, Dashboard
 
@@ -218,9 +233,12 @@ report; guide explains risks and how to reset.
 
 > **Status:** release artifacts prepared (version 1.0.0, daemon API v1, production
 > PKGBUILD/.SRCINFO/install script, desktop/icon, user/release docs, changelog,
-> migration notice, issue templates, Arch CI job; 435 hardware-free tests). Actual AUR
-> upload, git tag/release tarball checksum, clean-machine `pacman` install/uninstall and
-> hardware smoke tests remain maintainer release steps.
+> migration notice, issue templates, Arch CI job; 437 hardware-free tests). Local
+> release execution completed: git repository initialized, annotated local `v1.0.0` tag
+> created, reproducible source tarball built with real sha256 in PKGBUILD/.SRCINFO
+> (release asset upload pending). Actual GitHub push/CI/release asset upload, AUR
+> publication, clean-machine `pacman` install/uninstall, namcap observation and hardware
+> smoke tests remain maintainer/hardware steps.
 
 - Production `PKGBUILD` in `packaging/arch/` following Arch Python guidelines;
   `namcap` clean; `.desktop`, icons, systemd unit, polkit/D-Bus/udev files validated;
