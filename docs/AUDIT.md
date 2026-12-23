@@ -432,3 +432,23 @@ the repository checkout (433 passed, 7 skipped in the extracted release tarball 
 maintainer/hardware items remain explicitly pending: GitHub remote/push/CI/asset upload,
 AUR publication, `namcap` observation, clean-machine `pacman` install/upgrade/uninstall,
 migration notice publication, and M3.5/hardware smoke tests.
+
+## Audit 11 — installed package on the reference machine (2026-12-23)
+
+Scope: daemon authorization, stores, hardware write paths, systemd/D-Bus/Polkit/udev
+assets, then a real package build and install on CachyOS (Python 3.14).
+
+### Findings & resolution
+
+| ID | Severity | Finding | Resolution |
+|---|---|---|---|
+| H1 | High | Package `check()` failed on Python 3.14: `_decode_json` relied on `RecursionError`, which `json.loads` no longer raises at the tested depth. The 3.12 development venv hid it | Added an explicit 32-level nesting limit (`MAX_JSON_DEPTH`) with tests |
+| M1 | Medium | An AC change that landed during a profile apply was absorbed by the apply's own state refresh, so auto-switch never ran for it (also the cause of an intermittent test failure) | The change is remembered and processed by the next telemetry poll; deterministic test added |
+| L1 | Low | Deeply nested profile TOML surfaced as an internal daemon error | `RecursionError` is mapped to `ValidationError` |
+| L2 | Low | `msi-ec` 0.19 reports fan speed in RPM but status labelled it `%` | Unit now follows the driver version |
+| L3 | Low | The service operation lock is held during Polkit prompts, so an unanswered prompt can delay other writes for up to 120 s | Open |
+
+### Disposition
+
+H1, M1, L1 and L2 were fixed test-first and ship in 1.0.1. The `v1.0.0` tag stays as local
+history and must not be published.

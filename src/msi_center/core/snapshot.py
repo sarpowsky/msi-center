@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import platform
+import re
 from dataclasses import dataclass, replace
 from typing import Any
 
@@ -202,6 +203,20 @@ def _msi_ec_attributes(snapshot: DeviceSnapshot) -> dict[str, str]:
     return dict(sorted(snapshot.msi_ec.attributes.items()))
 
 
+# msi-ec 0.19 switched cpu/gpu realtime_fan_speed from percent to RPM.
+_MSI_EC_RPM_VERSION = (0, 19)
+
+
+def _msi_ec_fan_unit(msi_ec: MsiEcInfo) -> str:
+    version = re.match(r"(\d+)\.(\d+)", msi_ec.module_version or "")
+    if version and (int(version[1]), int(version[2])) >= _MSI_EC_RPM_VERSION:
+        return "RPM"
+    # Builds between the RPM change and the version bump still report 0.18.
+    if any((speed or 0) > 100 for speed in (msi_ec.cpu_fan_speed, msi_ec.gpu_fan_speed)):
+        return "RPM"
+    return "%"
+
+
 def status_dict(snapshot: DeviceSnapshot) -> dict[str, Any]:
     temperatures: list[dict[str, Any]] = [
         {
@@ -224,6 +239,7 @@ def status_dict(snapshot: DeviceSnapshot) -> dict[str, Any]:
     ]
 
     msi_ec = snapshot.msi_ec
+    fan_unit = _msi_ec_fan_unit(msi_ec)
     if msi_ec.cpu_temperature_c is not None:
         temperatures.append(
             {
@@ -248,7 +264,7 @@ def status_dict(snapshot: DeviceSnapshot) -> dict[str, Any]:
                 "chip": "msi_ec",
                 "label": "CPU",
                 "value": msi_ec.cpu_fan_speed,
-                "unit": "%",
+                "unit": fan_unit,
                 "source": "msi_ec/cpu",
             }
         )
@@ -258,7 +274,7 @@ def status_dict(snapshot: DeviceSnapshot) -> dict[str, Any]:
                 "chip": "msi_ec",
                 "label": "GPU",
                 "value": msi_ec.gpu_fan_speed,
-                "unit": "%",
+                "unit": fan_unit,
                 "source": "msi_ec/gpu",
             }
         )

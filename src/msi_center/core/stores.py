@@ -128,7 +128,7 @@ def _parse_profile_toml(text: str, source: str = "profile") -> dict[str, Any]:
         raise ValidationError("profile TOML must be text")
     try:
         data: dict[str, Any] = tomllib.loads(text)
-    except tomllib.TOMLDecodeError as exc:
+    except (tomllib.TOMLDecodeError, RecursionError) as exc:
         raise ValidationError(f"invalid {source} TOML: {exc}") from exc
     return validate_profile_data(data)
 

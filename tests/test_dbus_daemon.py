@@ -297,6 +297,25 @@ def test_decode_json_caps_and_rejects_non_finite_or_deep_inputs() -> None:
     assert _decode_json('{"a": 1}', "patch") == {"a": 1}
 
 
+def test_decode_json_depth_limit_does_not_depend_on_interpreter_recursion() -> None:
+    from msi_center.daemon.server import MAX_JSON_DEPTH, _decode_json
+
+    def nested(depth: int) -> str:
+        return "[" * depth + "]" * depth
+
+    assert isinstance(_decode_json(nested(MAX_JSON_DEPTH), "patch"), list)
+    for bad in (nested(MAX_JSON_DEPTH + 1), '{"a":' * 40 + "1" + "}" * 40):
+        with pytest.raises(ValidationError, match="nesting"):
+            _decode_json(bad, "patch")
+
+
+def test_deeply_nested_profile_toml_is_a_validation_error() -> None:
+    from msi_center.core.stores import _parse_profile_toml
+
+    with pytest.raises(ValidationError):
+        _parse_profile_toml("a = " + "[" * 5000 + "]" * 5000)
+
+
 def test_client_timeout_is_distinct_and_access_denied_maps_to_not_authorized() -> None:
     class _NeverBus:
         async def call(self, msg: Any) -> Any:

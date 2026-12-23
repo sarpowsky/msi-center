@@ -3,13 +3,13 @@
 ## Versioning (SemVer)
 
 - **Application/package version** (`pyproject.toml`, `src/msi_center/__init__.py`,
-  PKGBUILD/changelog) follows SemVer `MAJOR.MINOR.PATCH`. Current release: `1.0.0`.
+  PKGBUILD/changelog) follows SemVer `MAJOR.MINOR.PATCH`. Current release: `1.0.1`.
 - **Daemon D-Bus API version** (`API_VERSION = "1"` in `core/service.py`,
   `GetInfo().api_version`, interface `org.msicenter.Daemon1`) is versioned separately:
   additive methods/settings keep API `1`; breaking signature/semantic changes require a
   new API version/interface (`Daemon2`) and a major app bump. Clients check the reported
   `api_version`.
-- Tag format: `v<version>` (e.g. `v1.0.0`). Changelog keeps `[Unreleased]` plus a dated
+- Tag format: `v<version>` (e.g. `v1.0.1`). Changelog keeps `[Unreleased]` plus a dated
   section per release. The reference board hardware caveats must stay in the changelog
   and README until validated (M3.5).
 - Profile files keep `schema_version = 1`; bump and migrate explicitly if needed.
@@ -20,7 +20,7 @@ The Arch package source is a deterministic release asset, not GitHub's auto-gene
 tag archive (whose bytes/checksum can change and would also be self-referential if the
 tag tree contained its own checksum in `PKGBUILD`):
 
-- **Asset URL:** `https://github.com/sarpowsky/msi-center/releases/download/v1.0.0/msi-center-1.0.0.tar.gz`
+- **Asset URL:** `https://github.com/sarpowsky/msi-center/releases/download/v1.0.1/msi-center-1.0.1.tar.gz`
   (`packaging/arch/PKGBUILD` `source=` and `.SRCINFO`).
 - **Builder:** `scripts/build-release-tarball.sh [VERSION [REF [OUTPUT]]]`. It validates
   `pyproject.toml` version at the target ref, warns if `REF` is not an annotated tag,
@@ -30,29 +30,29 @@ tag tree contained its own checksum in `PKGBUILD`):
   normalized root ownership, commit-based mtime (from the latest commit touching
   packaged files so packaging-only commits keep the hash stable) and `gzip -n -9` so
   repeated builds of the same source tree are byte-identical across environments and
-  umasks. The archive contains a single top-level `msi-center-1.0.0/` directory and
+  umasks. The archive contains a single top-level `msi-center-1.0.1/` directory and
   its sidecar `.sha256` stores the archive basename so `sha256sum -c` works directly.
-- **Local verification:** build `dist/msi-center-1.0.0.tar.gz` twice and compare bytes,
+- **Local verification:** build `dist/msi-center-1.0.1.tar.gz` twice and compare bytes,
   compute `sha256sum`, and put that real 64-hex digest in `PKGBUILD`
   `sha256sums=()`; regenerate `.SRCINFO` with `makepkg --printsrcinfo`. The checksum in
   the repository was computed from this reproducible local tarball.
 - **Pending maintainer step:** the asset has not been uploaded to GitHub yet (no remote
   and `gh` is not authenticated), so the release URL is not live until the exact
-  `dist/msi-center-1.0.0.tar.gz` file is uploaded unchanged as a release asset. Upload
+  `dist/msi-center-1.0.1.tar.gz` file is uploaded unchanged as a release asset. Upload
   the exact file (never regenerate/rename it after recording the checksum), and publish
   release notes from `CHANGELOG.md`. Until then `makepkg` will fail to fetch the source;
   for local package testing override `source=` with the local tarball as described in
   `docs/USER_GUIDE.md`.
 
 Local git state at release execution: repository initialized on `main`, M1–M7 baseline
-imported, release-execution changes committed, annotated tag `v1.0.0` created locally.
+imported, release-execution changes committed, annotated tag `v1.0.1` created locally.
 **No remote is configured and nothing has been pushed**; the tag/release is local-only.
 
 ## Release checklist
 
 ### Code and quality gates
 
-- [x] `.venv/bin/python -m pytest` all green (440 passing in the repository checkout;
+- [x] `.venv/bin/python -m pytest` all green (452 passing in the repository checkout;
       release tarball runs with packaging/git-dependent tests skipped).
 - [x] `.venv/bin/ruff check src tests` clean.
 - [x] `.venv/bin/mypy` clean (65 source files).
@@ -61,10 +61,8 @@ imported, release-execution changes committed, annotated tag `v1.0.0` created lo
 
 ### Hardware smoke (required before calling a board release-verified)
 
-- [ ] M3.5 upstream `msi-ec` loaded for `MS-1585` EC firmware (or alternate supported
-  board) and `doctor` reports `msi_ec_ready`. Upstream main 0.19 supports the
-  `1585EMS2.1` family, but the reference machine still runs the older rejecting DKMS
-  build `r580.ecd3fbd` (0.12); see the M3.5 section below.
+- [x] M3.5 upstream `msi-ec` loaded for `MS-1585` EC firmware and `doctor` reports
+  `msi_ec_ready` (2026-12-23: `r758.92102fc`, module 0.19, firmware `1585EMS2.111`).
 - [ ] M4 Performance shift/fan/Cooler Boost write + read-back.
 - [ ] M4 Battery charge limit read-back/derived start and Super Battery warning.
 - [ ] M5 profiles/auto-switch on AC unplug/replug, boot restore with bounded wait and
@@ -105,9 +103,9 @@ imported, release-execution changes committed, annotated tag `v1.0.0` created lo
 ### Migration and publication
 
 - [x] Local git repository initialized (`main`), M1–M7 baseline and release-execution
-  commits created, annotated local tag `v1.0.0` created; reproducible release tarball
+  commits created, annotated local tag `v1.0.1` created; reproducible release tarball
   built locally and checksum recorded in PKGBUILD/.SRCINFO. **Not pushed; no remote.**
-- [ ] Push repository and `v1.0.0` tag to GitHub (review commit author email /
+- [ ] Push repository and `v1.0.1` tag to GitHub (review commit author email /
   GitHub noreply preference before first push), upload the exact release tarball as a
   release asset, and publish GitHub release notes from `CHANGELOG.md`; observe GitHub
   Actions (including the Arch packaging job) green.
@@ -122,6 +120,11 @@ imported, release-execution changes committed, annotated tag `v1.0.0` created lo
   board-profile contribution workflow on a clean machine.
 
 ## M3.5 upstream `msi-ec` investigation (2026-12-21)
+
+> **Resolved 2026-12-23:** the reference machine now runs `msi-ec-dkms-git r758.92102fc`
+> (0.19) from normal package channels. `fw_version` reads `1585EMS2.111`, the journal has
+> no rejection and `doctor` reports `msi_ec_ready`. The notes below are the original
+> investigation, kept for history.
 
 Read-only source/issue review only — no DKMS rebuild/install/modprobe and no raw EC
 access were performed:
@@ -178,15 +181,13 @@ access were performed:
   replace an uploaded asset under the same tag/URL with different bytes; publish a new
   patch release instead.
 
-## Known residual items at 1.0.0
+## Known residual items at 1.0.1
 
-- M3.5: upstream `msi-ec` main 0.19 matches the `1585EMS2.1` family (expected to cover
-  the reference board if its unconfirmed EC firmware is `1585EMS2.1xx`), while the
-  reference machine still runs the older rejecting DKMS build (0.12); M4/M5/M6 hardware
-  smoke on a supported board, physical Lighting HID/flash test and root-level systemd
-  unit test remain pending after a normal driver update.
-- Local-only release state: git repository and annotated `v1.0.0` tag exist locally
-  with no remote/push; release tarball `dist/msi-center-1.0.0.tar.gz` and its sha256 are
+- M3.5 is resolved on the reference board (`msi-ec` 0.19, firmware `1585EMS2.111`).
+  M4/M5/M6 hardware write smoke tests, the physical Lighting HID/flash test and the
+  remaining root systemd/Polkit checks are still pending.
+- Local-only release state: git repository and annotated `v1.0.1` tag exist locally
+  with no remote/push; release tarball `dist/msi-center-1.0.1.tar.gz` and its sha256 are
   prepared, but the exact asset is not uploaded to GitHub yet, so the PKGBUILD source URL
   is not live until that maintainer step. AUR publication, GitHub Actions run/release
   notes and clean-machine `makepkg`/pacman install/upgrade/uninstall verification remain

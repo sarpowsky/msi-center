@@ -2,11 +2,10 @@
 
 > Status: M1–M7 implemented/prepared test-first and M1–M7 audit-hardened (Audit 9 fixed
 > M7 findings; Audit 10 covers release execution). Local release execution is done: git
-> repository with annotated local `v1.0.0` tag (not pushed), reproducible release
-> tarball with real sha256 in `PKGBUILD`/`.SRCINFO`, 440 passing tests. M3.5 research
-> found upstream `msi-ec` main 0.19 matches the `1585EMS2.1` family (installed DKMS
-> 0.12 on the reference machine rejects the firmware; exact EC string unconfirmed),
-> and no driver update or hardware validation was performed. Hardware smoke testing for M4/M5/M6, GitHub push/CI, release-asset
+> repository with annotated local `v1.0.1` tag (not pushed), reproducible release
+> tarball with real sha256 in `PKGBUILD`/`.SRCINFO`, 452 passing tests. M3.5 is
+> resolved on the reference machine (`msi-ec` 0.19, firmware `1585EMS2.111`, `doctor`
+> reports `msi_ec_ready`). Hardware smoke testing for M4/M5/M6, GitHub push/CI, release-asset
 > upload, namcap package verification, AUR publication, clean-machine package
 > install/uninstall and old-repo migration notice remain external/hardware steps.
 > Revised after Claude Opus 5.5 and Antigravity Gemini 4 Neon logical audits and a
@@ -125,6 +124,9 @@ it and the old `/opt` install.
 
 ## M3.5 / M4 prerequisite — EC firmware enablement on the test machine
 
+> **Resolved 2026-12-23:** `msi-ec-dkms-git r758.92102fc` (0.19) is installed and
+> loaded; the notes below are the original investigation.
+>
 > **2026-12-21 research update:** the reference machine still runs the installed DKMS
 > build `msi-ec-dkms-git r580.ecd3fbd` (module 0.12), which rejects the firmware
 > (`Your firmware version is not supported!`); its exact allowlist includes

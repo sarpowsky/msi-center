@@ -25,6 +25,7 @@ from msi_center.core.service import DaemonService
 from msi_center.daemon.constants import BUS_NAME, INTERFACE, OBJECT_PATH
 
 MAX_JSON_BYTES = 64 * 1024
+MAX_JSON_DEPTH = 32
 
 _ERROR_NAMES: dict[type[MsiCenterError], str] = {
     NotAuthorizedError: "org.msicenter.Error.NotAuthorized",
@@ -72,15 +73,30 @@ def _reject_json_constant(value: str) -> Any:
     raise ValueError(f"non-finite JSON constant: {value}")
 
 
+def _check_json_depth(value: Any, label: str) -> None:
+    """Reject deep nesting explicitly; Python 3.14's JSON parser no longer does."""
+    pending: list[tuple[Any, int]] = [(value, 1)]
+    while pending:
+        item, depth = pending.pop()
+        if not isinstance(item, (dict, list)):
+            continue
+        if depth > MAX_JSON_DEPTH:
+            raise ValidationError(f"{label} JSON nesting exceeds {MAX_JSON_DEPTH} levels")
+        children = item.values() if isinstance(item, dict) else item
+        pending.extend((child, depth + 1) for child in children)
+
+
 def _decode_json(text: Any, label: str) -> Any:
     if not isinstance(text, str):
         raise ValidationError(f"{label} must be JSON text")
     if len(text.encode("utf-8", errors="replace")) > MAX_JSON_BYTES:
         raise ValidationError(f"{label} JSON exceeds {MAX_JSON_BYTES} bytes")
     try:
-        return json.loads(text, parse_constant=_reject_json_constant)
+        value = json.loads(text, parse_constant=_reject_json_constant)
     except (json.JSONDecodeError, ValueError, RecursionError) as exc:
         raise ValidationError(f"invalid JSON for {label}: {exc}") from exc
+    _check_json_depth(value, label)
+    return value
 
 
 def _error_name_for(exc: MsiCenterError) -> str:

@@ -5,23 +5,18 @@ distributions (CachyOS, Manjaro, EndeavourOS, ...). A single root daemon
 (`msi-centered`) owns hardware access; the CLI (`msi-center`) and PyQt6 GUI
 (`msi-center-gui`) are unprivileged D-Bus clients.
 
-> **Reference hardware note:** on the development Katana 15 B12VGK (`MS-1585`), the
-> installed `msi-ec` DKMS build (`r580.ecd3fbd`, module 0.12) rejects the EC firmware
-> (`Your firmware version is not supported!`; exact EC firmware string unconfirmed).
-> Upstream `msi-ec` main (0.19) matches the `1585EMS2.1` family via truncated firmware
-> matching (expected to cover the board if its EC firmware is `1585EMS2.1xx`), but that
-> driver has not been installed or hardware-validated on the reference machine yet (see
-> `docs/RELEASE.md`).
-> Telemetry works through `msi_wmi_platform` hwmon, but EC features (performance,
-> battery limit, system controls, experimental fan curves) stay honestly unavailable
-> until a newer `msi-ec` is installed/validated (Roadmap M3.5) or you use another
-> supported MSI board.
+> **Reference hardware note:** on the development Katana 15 B12VGK (`MS-1585`),
+> `msi-ec` 0.19 accepts EC firmware `1585EMS2.111` and the EC modules (performance,
+> battery limit, system controls) are available. Older `msi-ec` builds such as 0.12
+> reject this firmware; update the driver if `doctor` reports it as unsupported.
+> Hardware writes are not fully validated yet, and no fan-curve profile ships for this
+> board (see `docs/RELEASE.md`).
 
 ## Installation
 
 ### Arch / AUR
 
-Once `msi-center` is published to the AUR (release `1.0.0` package artifacts are
+Once `msi-center` is published to the AUR (release `1.0.1` package artifacts are
 prepared in `packaging/arch/`; publication is a maintainer release step), install it
 with an AUR helper or:
 
@@ -34,20 +29,21 @@ makepkg -si
 ### Build the package locally from a checkout (before AUR/tag publication)
 
 The PKGBUILD's default `source=` points to the GitHub release asset
-`https://github.com/sarpowsky/msi-center/releases/download/v1.0.0/msi-center-1.0.0.tar.gz`
+`https://github.com/sarpowsky/msi-center/releases/download/v1.0.1/msi-center-1.0.1.tar.gz`
 with its pinned sha256 in `packaging/arch/PKGBUILD`. That asset is uploaded as a
 maintainer release step; until it is live, build the reproducible tarball from the
-local annotated `v1.0.0` tag and override the source locally:
+local annotated `v1.0.1` tag and override the source locally:
 
 ```bash
-# from the msi-center git checkout (requires the v1.0.0 tag)
-scripts/build-release-tarball.sh 1.0.0 v1.0.0 /tmp/msi-center-1.0.0.tar.gz
+# from the msi-center git checkout (requires the v1.0.1 tag)
+scripts/build-release-tarball.sh 1.0.1 v1.0.1 /tmp/msi-center-1.0.1.tar.gz
 mkdir -p /tmp/msi-center-pkg && cp -r packaging/arch/* /tmp/msi-center-pkg/
-cp /tmp/msi-center-1.0.0.tar.gz /tmp/msi-center-pkg/
+cp /tmp/msi-center-1.0.1.tar.gz /tmp/msi-center-pkg/
 cd /tmp/msi-center-pkg
 # Override only source= so makepkg verifies the local tarball against the pinned sha256
-sed -i 's|^source=.*|source=("msi-center-1.0.0.tar.gz")|' PKGBUILD
-makepkg -si
+sed -i 's|^source=.*|source=("msi-center-1.0.1.tar.gz")|' PKGBUILD
+# Use the system Python; pyenv/conda shims in PATH break the build
+PATH=/usr/bin:/bin makepkg -si
 ```
 
 The tarball intentionally excludes `packaging/` (so its contents do not contain the

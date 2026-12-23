@@ -107,6 +107,8 @@ class DaemonService:
             "retries": 0,
         }
         self._restore_pending = False
+        # Device changes first seen by an apply's own refresh, not yet post-processed.
+        self._unprocessed_change = False
         self._ops_lock: asyncio.Lock | None = None
         self._ops_lock_loop: asyncio.AbstractEventLoop | None = None
         self._logger = logging.getLogger("msi_center.daemon")
@@ -265,6 +267,8 @@ class DaemonService:
             if generation is not None and generation < self._snapshot_generation:
                 return {"changed": False, "stale": True, "telemetry_signaled": False}
             changed = self._sync_telemetry_state_locked(snapshot)
+            changed = changed or self._unprocessed_change
+            self._unprocessed_change = False
             signaled = self._maybe_emit_system_state_locked()
             return {"changed": changed, "stale": False, "telemetry_signaled": signaled}
 
@@ -378,9 +382,11 @@ class DaemonService:
                 current.update(persisted)
                 stored[module.name] = current
                 self._state_store.set("modules", stored)
-            self._sync_telemetry_state_locked(
+            if self._sync_telemetry_state_locked(
                 collect_telemetry(self._host, self._snapshot)
-            )
+            ):
+                # Let the next poll run automation/restore for this change.
+                self._unprocessed_change = True
             self._maybe_emit_system_state_locked()
             state = module.get_state()
             self._emit(

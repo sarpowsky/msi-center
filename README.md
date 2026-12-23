@@ -12,22 +12,20 @@ A modular control center for MSI laptops on Arch Linux and Arch-based distributi
 > `system_controls` msi-ec toggles/LED backlight, board-profile contribution workflow)
 > are implemented test-first; M7 packaging, desktop/icon assets, user/release docs,
 > changelog, migration notice, issue templates and Arch CI packaging job are prepared
-> (app/package version **1.0.0**, daemon API **v1**). Release execution also includes a
-> local git repository with an annotated local `v1.0.0` tag (not pushed), a reproducible
+> (app/package version **1.0.1**, daemon API **v1**). Release execution also includes a
+> local git repository with an annotated local `v1.0.1` tag (not pushed), a reproducible
 > source tarball with its real sha256 recorded in `PKGBUILD`/`.SRCINFO`, and a documented
-> M3.5 upstream `msi-ec` investigation. 440 passing tests, including M5–M7 audit fixes
+> M3.5 upstream `msi-ec` investigation. 452 passing tests, including M5–M7 audit fixes
 > (Audits 7–10). Actual GitHub push/CI, release-asset upload, AUR publication, namcap
 > package verification, clean-machine install/uninstall and hardware smoke tests remain
 > pending maintainer/hardware steps. See [Architecture](docs/ARCHITECTURE.md),
 > [Roadmap](docs/ROADMAP.md) and [Audit log](docs/AUDIT.md).
 >
 > **Reference hardware note:** on the development Katana 15 B12VGK (`MS-1585`), the
-> installed `msi-ec` DKMS build (`r580.ecd3fbd`, module version 0.12) rejects the EC
-> firmware (`Your firmware version is not supported!`; exact EC firmware string
-> unconfirmed without raw EC access). Upstream `msi-ec` main (module version 0.19)
-> matches the `1585EMS2.1` firmware family via truncated firmware matching (expected to
-> cover the board if its EC firmware is `1585EMS2.1xx`), but that newer driver has not
-> been installed or hardware-validated here.
+> `msi-ec` 0.19 (`r758.92102fc`) accepts EC firmware `1585EMS2.111` and `doctor` reports
+> `msi_ec_ready` (checked 2026-12-23). Older builds such as 0.12 reject it. Read-only
+> status and telemetry work through the installed daemon; hardware writes have not been
+> validated yet.
 > Basic telemetry works through the `msi_wmi_platform` hwmon device, but EC-based
 > features (performance, battery limit, system toggles) remain unvalidated on this
 > machine until the maintainer updates `msi-ec` via normal package channels and runs
@@ -388,7 +386,7 @@ bash -n packaging/arch/PKGBUILD packaging/arch/msi-center.install
 desktop-file-validate contrib/msi-center.desktop
 (cd packaging/arch && makepkg --printsrcinfo | diff -u .SRCINFO -)
 # reproducible release source tarball (excludes AUR packaging; upload as release asset)
-scripts/build-release-tarball.sh 1.0.0 v1.0.0 dist/msi-center-1.0.0.tar.gz
+scripts/build-release-tarball.sh 1.0.1 v1.0.1 dist/msi-center-1.0.1.tar.gz
 ```
 
 Tests spawn a private `dbus-daemon` and a real daemon subprocess (or an in-process
@@ -511,7 +509,7 @@ msi-center/
   fan-curve reset guidance and board-profile contribution.
 - [Release guide](docs/RELEASE.md) — SemVer/API versioning, release checklist and known
   residual items.
-- [Changelog](CHANGELOG.md) — 1.0.0 feature summary and known limitations.
+- [Changelog](CHANGELOG.md) — release history and known limitations.
 - [Migration notice](docs/MSI_KATANA_RGB_MIGRATION.md) — `msi-katana-rgb` migration.
 - [Architecture](docs/ARCHITECTURE.md) — principles, layers, module contract, daemon and
   D-Bus design, config/persistence, security, packaging, testing, ADRs.

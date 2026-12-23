@@ -7,6 +7,28 @@ API versioning is separate (currently **daemon API v1**, interface
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-23
+
+`v1.0.0` was only ever tagged locally and must not be published: its package `check()`
+fails on Python 3.14, the current Arch interpreter.
+
+### Fixed
+
+- `msi-ec` fan readings are labelled `RPM` with driver 0.19 and newer, which report RPM
+  instead of percent. Older drivers keep `%`.
+- Daemon JSON input now has an explicit nesting limit (32 levels) instead of relying on
+  the interpreter's recursion error, which Python 3.14 no longer raises at such depths.
+  This also fixes the package `check()` failure on Python 3.14.
+- Deeply nested profile TOML is reported as a validation error instead of an internal error.
+- Plugging or unplugging the charger while a profile is being applied no longer leaves the
+  wrong auto-switch profile active.
+
+### Verified on hardware (MS-1585, EC firmware `1585EMS2.111`)
+
+- `msi-ec` 0.19 (`r758.92102fc`) loads, and `doctor` reports `msi_ec_ready`.
+- The installed package runs as a hardened systemd service with read-only status,
+  telemetry and module state. Hardware writes are still not validated.
+
 ## [1.0.0] - 2026-12-21
 
 ### Added

@@ -3,7 +3,7 @@
 ## Where we are
 
 - **Repository:** local git repository on `main` (baseline import commit `b99c765` plus
-  release-execution commits), with an **annotated local tag `v1.0.0`** and **no remote
+  release-execution commits), with an **annotated local tag `v1.0.1`** and **no remote
   configured / no push** (`gh` is not authenticated). Remote publication is still
   pending.
 - **Completed milestones:** M1 (read-only core), M2 (daemon/D-Bus/polkit/stores),
@@ -17,23 +17,23 @@
   `system_controls` msi-ec toggles/LED backlight, `curve` schema/CLI/GUI + risk notice,
   board-profile fan_curve validation/firmware/exact-board matching and contribution/reset
   guide). Audits 1–8 in AUDIT.md; all findings fixed test-first.
-- **M7 prepared + local release execution:** app/package version `1.0.0` (daemon API
+- **M7 prepared + local release execution:** app/package version `1.0.1` (daemon API
   `v1`), production `packaging/arch/PKGBUILD` + `.SRCINFO` + `msi-center.install`,
   desktop entry/icon, `docs/USER_GUIDE.md`, `docs/RELEASE.md`, `CHANGELOG.md`,
   `docs/MSI_KATANA_RGB_MIGRATION.md`, GitHub issue templates and Arch container CI job.
   Release execution adds `scripts/build-release-tarball.sh` (deterministic `git
   archive` based tarball excluding `packaging/`), `PKGBUILD` source switched to the
-  GitHub release asset URL `.../releases/download/v1.0.0/msi-center-1.0.0.tar.gz` with
-  its real sha256 pinned, `.SRCINFO` synced, local annotated `v1.0.0` tag, local tarball
-  at `dist/msi-center-1.0.0.tar.gz` (gitignored) plus sidecar checksum, and release
+  GitHub release asset URL `.../releases/download/v1.0.1/msi-center-1.0.1.tar.gz` with
+  its real sha256 pinned, `.SRCINFO` synced, local annotated `v1.0.1` tag, local tarball
+  at `dist/msi-center-1.0.1.tar.gz` (gitignored) plus sidecar checksum, and release
   tarball/packaging tests updated. The release asset is not uploaded yet (URL not live
   until maintainer uploads the exact local tarball).
-- **Current verification:** `440 passed` in the repository checkout via
+- **Current verification:** `452 passed` in the repository checkout via
   `.venv/bin/python -m pytest`; `.venv/bin/ruff check src tests` clean; `.venv/bin/mypy`
   clean (65 source files); `bash -n`, `desktop-file-validate`, `systemd-analyze verify`
   (with patched ExecStart), `makepkg --printsrcinfo` diff clean; release tarball builds
   byte-identically across umasks (`022`/`002`/`077`), matches the pinned `PKGBUILD`
-  sha256 from `v1.0.0`, and extracted tarball pytest passes with packaging/git tests
+  sha256 from `v1.0.1`, and extracted tarball pytest passes with packaging/git tests
   skipped; `namcap` absent locally.
 - **Current docs:** [README.md](../README.md), [USER_GUIDE.md](USER_GUIDE.md),
   [RELEASE.md](RELEASE.md), [CHANGELOG.md](../CHANGELOG.md),
@@ -41,23 +41,21 @@
   [ARCHITECTURE.md](ARCHITECTURE.md), [ROADMAP.md](ROADMAP.md),
   [AUDIT.md](AUDIT.md) — keep them updated as work proceeds.
 - **Remaining work:** steps that need external/maintainer access or real hardware:
-  upload the exact `dist/msi-center-1.0.0.tar.gz` as the GitHub release asset and
+  upload the exact `dist/msi-center-1.0.1.tar.gz` as the GitHub release asset and
   publish release notes from `CHANGELOG.md`; configure a remote and push `main` +
-  annotated tag `v1.0.0`; observe GitHub Actions (including Arch packaging/namcap) green;
+  annotated tag `v1.0.1`; observe GitHub Actions (including Arch packaging/namcap) green;
   push `PKGBUILD`/`.SRCINFO`/`.install` to AUR; publish the old-repo migration notice;
   clean Arch/CachyOS machine `makepkg -si`/pacman install, upgrade, uninstall test;
-  root systemd unit end-to-end test. For M3.5 see the upstream `msi-ec` 0.19 finding
-  below: update the installed DKMS driver through normal package channels and run the
-  hardware smoke tests on a supported board. Do not claim unsupported/unvalidated
+  root systemd unit end-to-end test. M3.5 is resolved: the reference
+  machine runs `msi-ec` 0.19 and `doctor` reports `msi_ec_ready`; the hardware write
+  smoke tests in RELEASE.md are next. Do not claim unsupported/unvalidated
   features work on hardware.
 - **Residual hardware items:** M4/M5/M6 real EC/auto-switch/fan-curve smoke tests on an
   `msi-ec`-supported board after a normal driver update, Lighting physical HID
   write/flash test, root-level systemd unit end-to-end test (also verify hardened-unit
   debugfs `/sys/kernel/debug/ec/ec0/io` access and hardware behavior of fan-curve
-  layout/percent units; no fan-curve offsets ship for MS-1585). `system_controls` is
-  unavailable on reference MS-1585 because the installed msi-ec (r580/0.12) rejects the
-  firmware and the `msiacpi::kbd_backlight` LED is registered by msi-ec (not present
-  on that machine).
+  layout/percent units; no fan-curve offsets ship for MS-1585). `system_controls`
+  reads correctly on the reference MS-1585 with `msi-ec` 0.19; writes are untested.
 
 ## Working agreement (non-negotiable)
 
@@ -134,12 +132,9 @@
     DMI BIOS read during 2026-12-21 release prep is `E1585IMS.311` (earlier handoff
     recorded `E1585IMS.10A`; treat exact BIOS/EC string as needing recheck after a
     normal package update — raw EC access was intentionally not used).
-  - Installed `msi-ec-dkms-git r580.ecd3fbd-1`, source
-    `/usr/src/msi-ec-r580.ecd3fbd/msi-ec.c`, `MODULE_VERSION("0.12")`, exact
-    `ALLOWED_FW_G2_1` entries include `1585EMS2.110`/`1585EMS2.115` but not
-    `1585EMS2.111`; kernel rejects firmware: `msi_ec: Your firmware version is not
-    supported!`; no `/sys/devices/platform/msi-ec` device. `doctor` reports
-    `msi_ec_unsupported_firmware` (inferred) — journal reading is not wired yet.
+  - Since 2026-12-23: `msi-ec-dkms-git r758.92102fc` (0.19), EC firmware
+    `1585EMS2.111`, `doctor` reports `msi_ec_ready`. The earlier r580 (0.12) build
+    rejected this firmware.
   - Upstream `MControlSuite/msi-ec` main (2026-12-21 observation): commit `92102fc1`
     (2026-12-15), `MODULE_VERSION("0.19")`, truncates EC version to 10 chars and
     allows `1585EMS2.1` family (`1585EMS2.1xx`); PR #759 merged for Katana 15 B12VEK
@@ -260,15 +255,15 @@
 - `packaging/arch/`: `PKGBUILD` (single package with Python daemon/CLI/GUI deps,
   `python -m build --wheel --no-isolation` + `python -m installer`, installs contrib/
   docs/licenses, `backup etc/msi-center/config.toml`, `install=msi-center.install`;
-  `source=` points to the GitHub release asset `.../releases/download/v1.0.0/
-  msi-center-1.0.0.tar.gz` with pinned real sha256; AUR packaging is excluded from the
+  `source=` points to the GitHub release asset `.../releases/download/v1.0.1/
+  msi-center-1.0.1.tar.gz` with pinned real sha256; AUR packaging is excluded from the
   source tarball), `.SRCINFO` synced by `makepkg --printsrcinfo`,
   `msi-center.install` (post_install/post_upgrade guidance; no sudo/systemctl in
   PKGBUILD).
 - `scripts/build-release-tarball.sh`: deterministic release tarball builder using
   `git archive <ref> -- . ':(exclude)packaging'`, normalized root ownership/fixed
   mtime/sorted GNU tar and `gzip -n -9`; prints sha256; used for local
-  `dist/msi-center-1.0.0.tar.gz` (gitignored).
+  `dist/msi-center-1.0.1.tar.gz` (gitignored).
 - `docs/` release docs: `USER_GUIDE.md` (install, msi-ec setup, CLI/GUI, feature matrix,
   doctor/troubleshooting, conflicts, migration, fan-curve reset, board contribution),
   `RELEASE.md` (SemVer app + daemon API, release checklist, rollback, residual items),
@@ -335,20 +330,17 @@
 ## Immediate next work: external release + hardware/M3.5
 
 M7 packaging/docs/1.0 artifacts and local release execution are prepared, tested and
-audit-hardened (Audits 9–10). Local git repo/annotated `v1.0.0` tag/commits, reproducible
+audit-hardened (Audits 9–11). Local git repo/annotated `v1.0.1` tag/commits, reproducible
 tarball, pinned sha256 and synced `.SRCINFO` exist; no remote/push yet. Remaining steps
 require external access/hardware:
-1. Upload the exact local `dist/msi-center-1.0.0.tar.gz` as the GitHub `v1.0.0` release
+1. Upload the exact local `dist/msi-center-1.0.1.tar.gz` as the GitHub `v1.0.1` release
    asset (the PKGBUILD source URL is not live before this), configure remote, push `main`
-   + annotated tag `v1.0.0`, publish release notes from `CHANGELOG.md`, observe GitHub
+   + annotated tag `v1.0.1`, publish release notes from `CHANGELOG.md`, observe GitHub
    Actions (including Arch packaging/namcap) green.
 2. Publish `msi-center` to the AUR after the asset URL is live; run a clean
    Arch/CachyOS `makepkg -si` install, upgrade and uninstall check (state in
    `/var/lib/msi-center` and `/etc` backup preserved; no unowned files deleted).
-3. Update the reference machine's `msi-ec` through normal package/upstream channels
-   (upstream main 0.19 matches the `1585EMS2.1` family and should accept the board if
-   its unconfirmed EC firmware is `1585EMS2.1xx`; installed r580/0.12 rejects it) or
-   use another supported board, then run the hardware smoke checklist in
+3. The reference machine's `msi-ec` is updated (0.19). Run the hardware smoke checklist in
    `docs/RELEASE.md`: `doctor` `msi_ec_ready`, M4 performance/battery, M5
    auto-switch/boot/resume, M6 system controls and only a verified fan-curve profile in a
    controlled environment, physical Lighting HID/flash, root systemd unit end-to-end

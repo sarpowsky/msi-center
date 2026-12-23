@@ -656,3 +656,37 @@ def test_daemon_ac_unplug_replug_triggers_configured_profiles(
             await client.close()
 
     assert asyncio.run(status())["settings"]["shift_mode"] == "turbo"
+
+
+def test_ac_change_during_profile_apply_is_not_lost(healthy_root: Path) -> None:
+    from msi_center.daemon.telemetry import TelemetryPoller
+
+    replug: list[bool] = []
+
+    class ReplugDuringApply(PerformanceModule):
+        def apply(self, patch: Any, options: Any) -> Any:
+            result = super().apply(patch, options)
+            if replug:
+                replug.clear()
+                _set_ac(healthy_root, 1)
+            return result
+
+    shift_path = healthy_root / "sys/devices/platform/msi-ec/shift_mode"
+    service, _auth, _ = _service(healthy_root, [ReplugDuringApply()])
+
+    async def scenario() -> None:
+        for name, mode in (("gaming", "turbo"), ("low", "eco")):
+            await service.save_profile(
+                name, {"modules": {"performance": {"shift_mode": mode}}}, ":1.1"
+            )
+        await service.set_auto_switch({"on_ac": "gaming", "on_battery": "low"}, ":1.2")
+        await service.evaluate_automation()
+        poller = TelemetryPoller(service)
+        _set_ac(healthy_root, 0)
+        replug.append(True)
+        await poller._poll_once()
+        assert shift_path.read_text().strip() == "eco"
+        await poller._poll_once()
+        assert shift_path.read_text().strip() == "turbo"
+
+    asyncio.run(scenario())

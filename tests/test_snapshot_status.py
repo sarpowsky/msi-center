@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from pathlib import Path
 
+import pytest
 from msi_test_helpers import KERNEL_RELEASE
 
 from msi_center.backends.host import HostSystem
@@ -36,7 +38,7 @@ def test_status_dict_on_reference_root(reference_root: Path) -> None:
     snapshot = collect_snapshot(HostSystem(root=reference_root))
     payload = status_dict(snapshot)
 
-    assert payload["version"] == "1.0.0"
+    assert payload["version"] == "1.0.1"
     assert payload["device"]["sys_vendor"] == "Micro-Star International Co., Ltd."
     assert payload["device"]["product_name"] == "Katana 15 B12VGK"
     assert payload["device"]["board_name"] == "MS-1585"
@@ -156,3 +158,36 @@ def test_dump_dict_is_allowlisted_and_redacted(reference_root: Path) -> None:
     assert dump["hidraw"][0]["world_writable"] is True
     assert "TOPSECRET" not in serialized
     assert "17103BA94000" not in serialized
+
+
+@pytest.mark.parametrize(
+    ("driver_version", "speed", "unit"),
+    [
+        ("0.12", 35, "%"),
+        ("0.18", 100, "%"),
+        ("0.19", 5925, "RPM"),
+        ("0.19", 0, "RPM"),  # a stopped fan must not flip the unit
+        ("1.0", 0, "RPM"),
+        ("0.18", 5925, "RPM"),  # pre-bump builds of the RPM change
+        (None, 35, "%"),
+        (None, 5925, "RPM"),
+        ("unknown", 35, "%"),
+    ],
+)
+def test_msi_ec_fan_unit_follows_driver_version(
+    healthy_root: Path, driver_version: str | None, speed: int, unit: str
+) -> None:
+    snapshot = collect_snapshot(HostSystem(root=healthy_root))
+    msi_ec = replace(
+        snapshot.msi_ec,
+        module_version=driver_version,
+        cpu_fan_speed=speed,
+        gpu_fan_speed=0,
+    )
+    payload = status_dict(replace(snapshot, msi_ec=msi_ec))
+
+    fans = [fan for fan in payload["fans"] if fan["chip"] == "msi_ec"]
+    assert [(fan["label"], fan["value"], fan["unit"]) for fan in fans] == [
+        ("CPU", speed, unit),
+        ("GPU", 0, unit),
+    ]

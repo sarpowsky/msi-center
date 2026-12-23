@@ -1,6 +1,6 @@
 pkgbase = msi-center
 	pkgdesc = Modular control center for MSI laptops on Arch Linux and Arch-based distributions
-	pkgver = 1.0.0
+	pkgver = 1.0.1
 	pkgrel = 1
 	url = https://github.com/sarpowsky/msi-center
 	install = msi-center.install
@@ -22,7 +22,7 @@ pkgbase = msi-center
 	optdepends = msi-ec-dkms-git: msi-ec kernel driver for EC features (performance, battery limit, system controls)
 	optdepends = power-profiles-daemon: optional PPD profile auto-switch triggers
 	backup = etc/msi-center/config.toml
-	source = msi-center-1.0.0.tar.gz::https://github.com/sarpowsky/msi-center/releases/download/v1.0.0/msi-center-1.0.0.tar.gz
+	source = msi-center-1.0.1.tar.gz::https://github.com/sarpowsky/msi-center/releases/download/v1.0.1/msi-center-1.0.1.tar.gz
 	sha256sums = 5fd7aa99123fba886f61f3b72c5ab6b68973bcb749131bc1589f7c4d0cca93c6
 
 pkgname = msi-center

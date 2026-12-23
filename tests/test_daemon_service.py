@@ -53,7 +53,7 @@ def test_info_modules_schema_state_status_and_doctor(reference_root: Path) -> No
 
     info = service.get_info()
     assert info["api_version"] == "1"
-    assert info["daemon_version"] == "1.0.0"
+    assert info["daemon_version"] == "1.0.1"
     assert info["product_name"] == "Katana 15 B12VGK"
     assert info["board_name"] == "MS-1585"
     assert info["profile"] == "MS-1585"
