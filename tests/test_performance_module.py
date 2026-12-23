@@ -98,6 +98,7 @@ def test_probe_maps_unavailable_reasons(reference_root: Path, tmp_path: Path) ->
     assert status.reason == "msi_ec_missing"
 
     installed = tmp_path / "installed"
+    write_text(installed, "/proc/sys/kernel/osrelease", f"{KERNEL_RELEASE}\n")
     write_text(
         installed,
         f"/lib/modules/{KERNEL_RELEASE}/updates/dkms/msi-ec.ko.zst",

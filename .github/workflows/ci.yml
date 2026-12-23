@@ -65,7 +65,7 @@ jobs:
       - name: Type check (Arch Python)
         run: su builder -c 'mypy'
       - name: Tests (hardware-free fake sysfs fixtures)
-        run: su builder -c 'QT_QPA_PLATFORM=offscreen python -m pytest'
+        run: su builder -c 'PYTHONPATH=$PWD/src QT_QPA_PLATFORM=offscreen python -m pytest'
       - name: Validate packaging and desktop assets
         run: |
           su builder -c 'bash -n packaging/arch/PKGBUILD && bash -n packaging/arch/msi-center.install'
