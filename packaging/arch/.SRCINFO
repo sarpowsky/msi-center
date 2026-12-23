@@ -23,6 +23,6 @@ pkgbase = msi-center
 	optdepends = power-profiles-daemon: optional PPD profile auto-switch triggers
 	backup = etc/msi-center/config.toml
 	source = msi-center-1.1.0.tar.gz::https://github.com/sarpowsky/msi-center/releases/download/v1.1.0/msi-center-1.1.0.tar.gz
-	sha256sums = 83c2103b34fcc01417c4bc817211d6a2a33985a2342ed2116650b508dab00273
+	sha256sums = 2163bbcb16837ce117a7ba8f75e5c9761dd841d1f2fe2cef84be0947c5c77662
 
 pkgname = msi-center
