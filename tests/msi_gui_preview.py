@@ -18,6 +18,8 @@ from concurrent.futures import Future
 from pathlib import Path
 from typing import Any
 
+from msi_center.clients.gui.usage import Usage
+
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 
@@ -309,6 +311,22 @@ def _done(value: Any) -> Future[Any]:
     return future
 
 
+class FakeUsage:
+    """Usage reader double, so previews and tests never show this computer."""
+
+    def __init__(self, usage: Usage | None = None) -> None:
+        self.usage = usage or Usage(
+            cpu_percent=23,
+            memory_used=int(8.2 * 2**30),
+            memory_total=int(15.4 * 2**30),
+            disk_used=312 * 10**9,
+            disk_total=860 * 10**9,
+        )
+
+    def read(self) -> Usage:
+        return self.usage
+
+
 class FakeModule:
     """Module controller double: applies patches in memory, or fails as told."""
 
@@ -482,6 +500,8 @@ def main(argv: list[str] | None = None) -> int:
     window, _controllers, _profiles = build_window(args.scenario)
     dashboard = window.pages.get("system")
     if isinstance(dashboard, DashboardPage):
+        dashboard.usage = FakeUsage()
+        dashboard._sample()
         for index in range(110):
             warm = 22 * (1 - math.exp(-max(0, index - 30) / 10))
             cool = 17 * (1 - math.exp(-max(0, index - 72) / 12))

@@ -755,6 +755,7 @@ configurations or fan-curve offsets — those belong upstream in `msi-ec`.
 | ADR-020 | M7 release prep: app/package 1.0.0 with separate daemon API v1 SemVer policy; PKGBUILD/.SRCINFO/install script, desktop/icon, user/release docs, changelog/migration notice, issue templates and Arch CI job; AUR upload/git tagging/hardware smoke remain explicit release checklist items | Added in M7 |
 | ADR-021 | The GUI binds every view of a module to one `ModuleModel`; reversible settings are written on change and always show the read-back value, while Lighting, experimental and multi-part settings are staged behind Apply. Unknown modules still get a page from their schema. The window opens without the daemon and reconnects | GUI redesign, 1.1.0 |
 | ADR-022 | The Dashboard shows cooling as a schematic drawn with QPainter: colour means temperature, movement means reported fan speed. It redraws only the fans, at 30 fps, and only while the window is visible and active. GUI-only preferences live in `QSettings`, never in the daemon | GUI redesign, 1.1.0 |
+| ADR-023 | CPU load, memory and storage use are read by the GUI from `/proc` and `statvfs`, not added to the daemon: they need no privileges and no hardware access, so API v1 stays as it is | Unreleased |
 
 ## 11. Open questions
 

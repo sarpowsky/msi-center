@@ -369,7 +369,7 @@ def test_dashboard_shows_readings_controls_and_every_sensor(qapp: QApplication) 
     assert page.cooler.cpu_text == "62°" and page.cooler.gpu_text == "47°"
     assert "CPU fan 2700 RPM" in page.cooler.accessibleDescription()
     assert page.more_fans.isHidden()  # the empty third and fourth channel
-    assert "78%" in page.battery_label.text()
+    assert page.battery.value.text() == "78%"
     assert page.health_notice.isHidden()
     assert page.advice_notice.isHidden()
     assert page.checks_button.text() == "System checks (1)"
@@ -471,7 +471,7 @@ def test_dashboard_without_telemetry_or_battery(qapp: QApplication) -> None:
     page = DashboardPage(system)
     assert page.cooler.cpu_text == "–"
     assert "No sensor readings" in page.health_notice.text
-    assert page.battery_panel.isHidden()
+    assert page.battery.isHidden()
     assert "None" not in _texts(page)
 
 
@@ -481,7 +481,7 @@ def test_dashboard_battery_fields_missing(qapp: QApplication) -> None:
     system, _ = _model("system", state, {"settings": []})
     page = DashboardPage(system)
     assert "None" not in _texts(page)
-    assert "No reading" in page.battery_label.text()
+    assert page.battery.value.text() == "–"
 
 
 def test_dashboard_refresh_reads_again(qapp: QApplication) -> None:

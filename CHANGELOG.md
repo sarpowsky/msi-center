@@ -7,6 +7,13 @@ API versioning is separate (currently **daemon API v1**, interface
 
 ## [Unreleased]
 
+### Added
+
+- The Dashboard shows CPU load, memory use, storage use and battery as drawn parts below
+  the cooler. Memory and storage fill up as they are used and take the colour of their
+  temperature. The desktop app reads load, memory and storage itself, without privileges;
+  the daemon is unchanged.
+
 ### Fixed
 
 - Keyboard brightness on the RGB keyboard now dims the zone colours sent over HID,

@@ -23,14 +23,24 @@ from msi_center.clients.gui.labels import (
     cpu_temperature,
     gpu_temperature,
     main_fans,
-    percent_text,
+    memory_modules,
+    memory_temperature,
     reason_sentence,
     sensor_groups,
+    size_text,
+    storage_temperature,
+    usage_line,
 )
 from msi_center.clients.gui.model import ModuleModel
 from msi_center.clients.gui.module_page import SettingsPanel
+from msi_center.clients.gui.parts import (
+    BatteryDrawing,
+    MemoryDrawing,
+    PartView,
+    StorageDrawing,
+)
+from msi_center.clients.gui.usage import Usage, UsageReader
 from msi_center.clients.gui.widgets import (
-    BatteryGauge,
     Check,
     Disclosure,
     HistoryChart,
@@ -68,9 +78,16 @@ _DEVICE_FIELDS = (
 
 
 class DashboardPage(Page):
-    def __init__(self, system: ModuleModel, performance: ModuleModel | None = None) -> None:
+    def __init__(
+        self,
+        system: ModuleModel,
+        performance: ModuleModel | None = None,
+        usage: UsageReader | None = None,
+    ) -> None:
         super().__init__("Dashboard")
         self.model = system
+        self.usage = usage or UsageReader()
+        self._usage_now = Usage()
         self._sensor_keys: list[tuple[str, str]] = []
         self.sensor_labels: list[QLabel] = []
 
@@ -81,6 +98,17 @@ class DashboardPage(Page):
         self.content.addWidget(self.cooler)
         self.more_fans = text_label(role="soft")
         self.content.addWidget(self.more_fans)
+        self._memory_drawing = MemoryDrawing()
+        self.memory = PartView("Memory", self._memory_drawing)
+        self.storage = PartView("Storage", StorageDrawing())
+        self.storage.setToolTip("The file system that holds your home folder")
+        self._battery_drawing = BatteryDrawing()
+        self.battery = PartView("Battery", self._battery_drawing)
+        parts = QHBoxLayout()
+        parts.setSpacing(16)
+        for part in (self.memory, self.storage, self.battery):
+            parts.addWidget(part, 1)
+        self.content.addLayout(parts)
         self.chart = HistoryChart()
         self.content.addWidget(self.chart)
 
@@ -93,17 +121,6 @@ class DashboardPage(Page):
             self._marked = self._reported()
             performance.changed.connect(self._mark_changes)
 
-        battery = Panel()
-        head = QHBoxLayout()
-        self.battery_label = text_label("Battery", "label")
-        self.battery_state = text_label(role="soft")
-        head.addWidget(self.battery_label, 1)
-        head.addWidget(self.battery_state)
-        battery.body.addLayout(head)
-        self.battery_gauge = BatteryGauge()
-        battery.body.addWidget(self.battery_gauge)
-        self.battery_panel = battery
-        self.content.addWidget(battery)
         self.checks_button = Disclosure("System checks")
         self.checks_button.setToolTip(
             "Optional setup and security notes from msi-center doctor. "
@@ -168,6 +185,8 @@ class DashboardPage(Page):
         self._marked.update(now)
 
     def _sample(self) -> None:
+        self._usage_now = self.usage.read()
+        self._sync_usage()
         if self.model.available:
             state = self.model.state
             self.chart.add_sample(cpu_temperature(state), gpu_temperature(state))
@@ -183,19 +202,50 @@ class DashboardPage(Page):
         extra = "    ".join(f"{fan.name}  {fan.text}" for fan in fans[2:])
         self.more_fans.setText(extra)
         self.more_fans.setVisible(bool(extra))
+        self._sync_usage()
         self._sync_battery(state)
         self._sync_health(state)
         self._sync_details(state, details)
 
+    def _sync_usage(self) -> None:
+        state, usage = self.model.state, self._usage_now
+        self.cooler.set_load(usage.cpu_percent)
+        self._memory_drawing.modules = memory_modules(state)
+        for part, percent, used, total, celsius in (
+            (
+                self.memory,
+                usage.memory_percent,
+                usage.memory_used,
+                usage.memory_total,
+                memory_temperature(state),
+            ),
+            (
+                self.storage,
+                usage.disk_percent,
+                usage.disk_used,
+                usage.disk_total,
+                storage_temperature(state),
+            ),
+        ):
+            if percent is None or used is None or total is None:
+                part.show_level(None, "No reading", celsius)
+            else:
+                line = usage_line(
+                    size_text(used, total, memory=part is self.memory), celsius, percent
+                )
+                part.show_level(percent, line, celsius)
+
     def _sync_battery(self, state: Mapping[str, Any]) -> None:
         raw = state.get("battery")
         item = raw[0] if isinstance(raw, list) and raw and isinstance(raw[0], dict) else None
-        self.battery_panel.setVisible(item is not None)
+        self.battery.setVisible(item is not None)
         if item is None:
             return
-        self.battery_label.setText(f"Battery  {percent_text(item.get('capacity_percent'))}")
-        self.battery_state.setText(battery_line(item))
-        self.battery_gauge.set_values(item.get("capacity_percent"), item.get("charge_limit"))
+        percent, limit = item.get("capacity_percent"), item.get("charge_limit")
+        self._battery_drawing.limit = limit if isinstance(limit, (int, float)) else None
+        self.battery.show_level(
+            percent if isinstance(percent, (int, float)) else None, battery_line(item)
+        )
 
     def _sync_health(self, state: Mapping[str, Any]) -> None:
         """Serious findings go on top; setup advice waits under System checks."""

@@ -185,6 +185,7 @@ def stylesheet(t: Tokens, base: int = 14) -> str:
     QLabel[role="heading"] {{ font-size: {base + 1}px; font-weight: 600; }}
     QLabel[role="label"] {{ font-weight: 500; }}
     QLabel[role="soft"] {{ color: {t.ink_soft}; font-size: {base - 1}px; }}
+    QLabel[role="figure"] {{ font-size: {base + 6}px; font-weight: 500; }}
     QLabel[role="reading"] {{ font-size: {base * 16 // 7}px; font-weight: 500; }}
 
     #panel {{ background: transparent; border: none; }}

@@ -139,7 +139,9 @@ and connects by itself once it runs.
   five-minute history, performance controls and battery. The pipes go from grey to red as
   they get hotter. The drawing is a schematic; the real pipe layout differs between
   models. The history marks each change of performance mode, fan mode or Cooler Boost, so
-  you can see its effect. **All sensors and system details** lists every reading; hover
+  you can see its effect. Below the cooler, the memory modules, the drive and the battery
+  fill up with their use or charge. Memory does not count caches, and storage is the file
+  system with your home folder. **All sensors and system details** lists every reading; hover
   over a value to see its source. A stopped GPU shows no reading. **System checks** holds
   optional security and setup notes from `msi-center doctor` (for example an old
   world-writable udev rule); current problems still show at the top of the page.

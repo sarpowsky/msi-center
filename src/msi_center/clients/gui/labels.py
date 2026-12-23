@@ -290,6 +290,51 @@ def gpu_temperature(state: Mapping[str, Any]) -> float | None:
     return value if value is not None else _find_temperature(state, _GPU_CHIPS, ())
 
 
+def memory_temperature(state: Mapping[str, Any]) -> float | None:
+    """The warmest memory module."""
+    return _warmest(state, ("spd5118", "jc42"), "")
+
+
+def memory_modules(state: Mapping[str, Any]) -> int:
+    """One or two modules, as many as report a temperature; two when none does."""
+    chips = {"spd5118", "jc42"}
+    count = sum(item.get("chip") in chips for item in _items(state, "temperatures"))
+    return min(count, 2) or 2
+
+
+def storage_temperature(state: Mapping[str, Any]) -> float | None:
+    """The warmest drive."""
+    return _warmest(state, ("nvme",), "Composite")
+
+
+def _warmest(state: Mapping[str, Any], chips: tuple[str, ...], label: str) -> float | None:
+    values = [
+        _number(item.get("value_c"))
+        for item in _items(state, "temperatures")
+        if str(item.get("chip")).startswith(chips)
+        and (not label or item.get("label") == label)
+    ]
+    return max((value for value in values if value is not None), default=None)
+
+
+def size_text(used: float, total: float, *, memory: bool = False) -> str:
+    """``312 of 860 GB``. Drives are sold in powers of 1000, memory in powers of 1024."""
+    scale, unit = (1e12, "TB") if total >= 1e12 else (1e9, "GB")
+    if memory:
+        scale, unit = 2.0**30, "GiB"
+
+    def short(value: float) -> str:
+        number = value / scale
+        return f"{number:.0f}" if number >= 100 else f"{number:.1f}".removesuffix(".0")
+
+    return f"{short(used)} of {short(total)} {unit}"
+
+
+def usage_line(size: str, celsius: float | None, percent: float) -> str:
+    text = size if celsius is None else f"{size}, {celsius:.0f}\u00a0°C"
+    return f"Almost full, {text}" if percent >= 90 else text
+
+
 def _fan_name(label: str) -> str:
     return f"Fan {label[3:]}" if label.startswith("fan") else f"{label} fan"
 
