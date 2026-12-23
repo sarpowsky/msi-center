@@ -62,3 +62,8 @@ warn_return_any = true
 no_implicit_optional = true
 warn_unused_ignores = true
 check_untyped_defs = true
+
+[[tool.mypy.overrides]]
+# Some PyQt6 signatures need an ignore with one release of the stubs and not with another.
+module = ["msi_center.clients.gui.*", "msi_center.modules.lighting.ui"]
+warn_unused_ignores = false
