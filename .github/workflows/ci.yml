@@ -78,7 +78,7 @@ jobs:
           su builder -c 'namcap packaging/arch/PKGBUILD'
       - name: Validate SRCINFO metadata
         run: |
-          su builder -c 'makepkg --printsrcinfo -p packaging/arch/PKGBUILD' > /tmp/PKGBUILD.srcinfo
+          su builder -c 'cd packaging/arch && makepkg --printsrcinfo' > /tmp/PKGBUILD.srcinfo
           diff -u packaging/arch/.SRCINFO /tmp/PKGBUILD.srcinfo
       - name: Build wheel and inspect contents
         run: |
