@@ -57,7 +57,8 @@ jobs:
           pacman -Syu --noconfirm --needed \
             python python-pytest python-dbus-fast python-pyudev python-pyqt6 \
             python-hidapi python-build python-installer python-setuptools \
-            ruff mypy namcap desktop-file-utils systemd dbus polkit
+            ruff mypy namcap desktop-file-utils systemd dbus polkit \
+            ttf-dejavu
           useradd -m builder
           chown -R builder:builder .
       - name: Lint (Arch Python)
@@ -65,7 +66,9 @@ jobs:
       - name: Type check (Arch Python)
         run: su builder -c 'mypy'
       - name: Tests (hardware-free fake sysfs fixtures)
-        run: su builder -c 'PYTHONPATH=$PWD/src QT_QPA_PLATFORM=offscreen python -m pytest'
+        run: |
+          export PYTHONPATH="$PWD/src"
+          su builder -c 'QT_QPA_PLATFORM=offscreen python -m pytest'
       - name: Validate packaging and desktop assets
         run: |
           su builder -c 'bash -n packaging/arch/PKGBUILD && bash -n packaging/arch/msi-center.install'

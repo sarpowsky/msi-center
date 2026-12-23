@@ -8,9 +8,9 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from PyQt6.QtCore import QPointF, QRectF, Qt
-from PyQt6.QtGui import QColor, QPainter, QPainterPath, QPaintEvent, QPen
-from PyQt6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
+from PyQt6.QtCore import QPointF, QRectF, QSize, Qt
+from PyQt6.QtGui import QColor, QPainter, QPainterPath, QPaintEvent, QPen, QResizeEvent
+from PyQt6.QtWidgets import QBoxLayout, QVBoxLayout, QWidget
 
 from msi_center.clients.gui.theme import heat_color, tokens
 from msi_center.clients.gui.widgets import text_label
@@ -175,15 +175,30 @@ class PartView(QWidget):
         layout.setSpacing(0)
         layout.addWidget(drawing)
         layout.addSpacing(6)
-        head = QHBoxLayout()
-        head.setSpacing(8)
+        self._head = QBoxLayout(QBoxLayout.Direction.LeftToRight)
+        self._head.setSpacing(8)
+        self._title = text_label(name, "label")
         self.value = text_label(role="figure")
-        head.addWidget(text_label(name, "label"), 1, Qt.AlignmentFlag.AlignBaseline)
-        head.addWidget(self.value, 0, Qt.AlignmentFlag.AlignBaseline)
-        layout.addLayout(head)
+        self._head.addWidget(self._title, 1)
+        self._head.addWidget(self.value)
+        layout.addLayout(self._head)
         self.detail = text_label(role="soft", wrap=True)
         layout.addWidget(self.detail)
         layout.addStretch(1)
+
+    def minimumSizeHint(self) -> QSize:
+        # The figure moves below the name when they do not fit side by side.
+        return QSize(self.drawing.minimumWidth(), super().minimumSizeHint().height())
+
+    def resizeEvent(self, event: QResizeEvent | None) -> None:
+        super().resizeEvent(event)
+        # Room for the widest figure, so the layout does not change with the reading.
+        figure = self.value.fontMetrics().horizontalAdvance("100%")
+        narrow = self.width() < self._title.sizeHint().width() + 8 + figure
+        self._head.setDirection(
+            QBoxLayout.Direction.TopToBottom if narrow else QBoxLayout.Direction.LeftToRight
+        )
+        self._head.setSpacing(0 if narrow else 8)
 
     def show_level(
         self, percent: float | None, detail: str, celsius: float | None = None

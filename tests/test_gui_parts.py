@@ -10,7 +10,7 @@ from types import SimpleNamespace
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import pytest
-from msi_gui_preview import STATES, FakeModule, FakeUsage
+from msi_gui_preview import STATES, FakeModule, FakeUsage, build_window
 from PyQt6.QtWidgets import QApplication
 
 from msi_center.backends.host import HostSystem
@@ -18,6 +18,7 @@ from msi_center.clients.gui.dashboard_page import DashboardPage
 from msi_center.clients.gui.labels import memory_modules, size_text, usage_line
 from msi_center.clients.gui.model import ModuleModel
 from msi_center.clients.gui.parts import cell_shares
+from msi_center.clients.gui.theme import LIGHT, stylesheet
 from msi_center.clients.gui.usage import Usage, UsageReader
 
 
@@ -95,6 +96,18 @@ def test_dashboard_shows_what_is_full_and_how_warm(qapp: QApplication) -> None:
     assert "Memory 53%" in page.memory.drawing.accessibleName()
     page.resize(700, 700)
     assert not page.grab().isNull()
+
+
+def test_dashboard_fits_the_smallest_window_with_large_text(qapp: QApplication) -> None:
+    window, _controllers, _profiles = build_window()
+    window.setStyleSheet(stylesheet(LIGHT, 18))
+    window.resize(window.minimumSize())
+    window.show()
+    for _ in range(4):
+        qapp.processEvents()
+    page = window.pages["system"]
+    assert page.widget().width() <= page.viewport().width()
+    window.close()
 
 
 def test_dashboard_survives_without_usage_readings(qapp: QApplication) -> None:

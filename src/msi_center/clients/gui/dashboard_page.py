@@ -6,7 +6,9 @@ from collections.abc import Mapping
 from typing import Any
 
 from PyQt6.QtCore import Qt, QTimer
+from PyQt6.QtGui import QResizeEvent
 from PyQt6.QtWidgets import (
+    QBoxLayout,
     QGridLayout,
     QHBoxLayout,
     QLabel,
@@ -138,11 +140,10 @@ class DashboardPage(Page):
         self.refresh_btn = button("Refresh", "quiet")
         self.refresh_btn.setToolTip("Read the sensors again now")
         self.refresh_btn.clicked.connect(system.refresh)
-        tools = QHBoxLayout()
-        tools.addWidget(self.details_button)
-        tools.addStretch(1)
-        tools.addWidget(self.refresh_btn)
-        self.content.addLayout(tools)
+        self._tools = QBoxLayout(QBoxLayout.Direction.LeftToRight)
+        self._tools.addWidget(self.details_button, 0, Qt.AlignmentFlag.AlignLeft)
+        self._tools.addWidget(self.refresh_btn, 0, Qt.AlignmentFlag.AlignRight)
+        self.content.addLayout(self._tools)
         self.details = Panel()
         self.sensor_grid = QGridLayout()
         self.sensor_grid.setHorizontalSpacing(36)
@@ -165,6 +166,15 @@ class DashboardPage(Page):
         system.changed.connect(self.sync)
         self.sync()
         self._sample()
+
+    def resizeEvent(self, event: QResizeEvent | None) -> None:
+        super().resizeEvent(event)
+        # Large text in a small window: Refresh moves below the details button.
+        needed = self.details_button.sizeHint().width() + self.refresh_btn.sizeHint().width()
+        narrow = self.width() < needed + 80
+        self._tools.setDirection(
+            QBoxLayout.Direction.TopToBottom if narrow else QBoxLayout.Direction.LeftToRight
+        )
 
     def _toggle_details(self, shown: bool) -> None:
         self.details.setVisible(shown)
