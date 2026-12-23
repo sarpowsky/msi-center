@@ -35,7 +35,7 @@ install=msi-center.install
 # scripts/build-release-tarball.sh (not GitHub's auto-generated tag archive,
 # whose checksum can change). The checksum below must match the uploaded asset.
 source=("$pkgname-$pkgver.tar.gz::$url/releases/download/v$pkgver/$pkgname-$pkgver.tar.gz")
-sha256sums=('5fd7aa99123fba886f61f3b72c5ab6b68973bcb749131bc1589f7c4d0cca93c6')
+sha256sums=('83c2103b34fcc01417c4bc817211d6a2a33985a2342ed2116650b508dab00273')
 
 build() {
   cd "$srcdir/$pkgname-$pkgver"
