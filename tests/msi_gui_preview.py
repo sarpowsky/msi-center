@@ -483,8 +483,14 @@ def main(argv: list[str] | None = None) -> int:
     dashboard = window.pages.get("system")
     if isinstance(dashboard, DashboardPage):
         for index in range(110):
-            wave = math.sin(index / 14)
-            dashboard.chart.add_sample(61 + 7 * wave + index * 7 % 3, 46 + 2 * wave)
+            warm = 22 * (1 - math.exp(-max(0, index - 30) / 10))
+            cool = 17 * (1 - math.exp(-max(0, index - 72) / 12))
+            wave = 2 * math.sin(index / 9) + index * 7 % 3
+            dashboard.chart.add_sample(55 + wave + warm - cool, 44 + (warm - cool) / 2)
+            if index == 30:
+                dashboard.chart.add_mark("shift_mode", "Turbo")
+            if index == 72:
+                dashboard.chart.add_mark("shift_mode", "Comfort")
         dashboard.chart.add_sample(62, 47)
     width, height = (int(part) for part in args.size.split("x"))
     window.resize(width, height)

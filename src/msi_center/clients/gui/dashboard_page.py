@@ -6,9 +6,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from PyQt6.QtCore import Qt, QTimer
-from PyQt6.QtGui import QResizeEvent
 from PyQt6.QtWidgets import (
-    QBoxLayout,
     QGridLayout,
     QHBoxLayout,
     QLabel,
@@ -16,9 +14,12 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from msi_center.clients.gui import motion
 from msi_center.clients.gui.controls import bind_feedback
+from msi_center.clients.gui.cooler import CoolerView
 from msi_center.clients.gui.labels import (
     battery_line,
+    change_text,
     cpu_temperature,
     gpu_temperature,
     main_fans,
@@ -30,17 +31,19 @@ from msi_center.clients.gui.model import ModuleModel
 from msi_center.clients.gui.module_page import SettingsPanel
 from msi_center.clients.gui.widgets import (
     BatteryGauge,
+    Check,
     Disclosure,
     HistoryChart,
     Notice,
     Page,
     Panel,
-    Swatch,
     button,
     text_label,
 )
 
 _SAMPLE_MS = 2000
+# Settings whose effect shows up in the temperatures.
+_MARKED = ("shift_mode", "fan_mode", "cooler_boost")
 _DEVICE_FIELDS = (
     ("product_name", "Model"),
     ("board_name", "Board"),
@@ -49,30 +52,6 @@ _DEVICE_FIELDS = (
     ("msi_ec_fw_version", "EC firmware"),
     ("kernel_release", "Kernel"),
 )
-
-
-class _Reading(QWidget):
-    def __init__(self, name: str, token: str) -> None:
-        super().__init__()
-        self._name = name
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(0)
-        head = QHBoxLayout()
-        head.setSpacing(6)
-        head.addWidget(Swatch(token))
-        head.addWidget(text_label(name, "label"), 1)
-        layout.addLayout(head)
-        self.value = text_label("–", "reading")
-        layout.addWidget(self.value)
-
-    def set_value(self, value: float | None) -> None:
-        text = "–" if value is None else f"{value:.0f} °C"
-        self.value.setText(text)
-        self.value.setToolTip("No reading" if value is None else "")
-        self.value.setAccessibleName(
-            f"{self._name} temperature {'not available' if value is None else text}"
-        )
 
 
 class DashboardPage(Page):
@@ -85,30 +64,21 @@ class DashboardPage(Page):
         self.health_notice = Notice()
         self.content.addWidget(self.health_notice)
 
-        thermal = Panel()
-        self._thermal_row = QBoxLayout(QBoxLayout.Direction.LeftToRight)
-        self._thermal_row.setSpacing(28)
-        self._readings = QBoxLayout(QBoxLayout.Direction.TopToBottom)
-        self._readings.setSpacing(10)
-        self.cpu = _Reading("CPU", "cpu")
-        self.gpu = _Reading("GPU", "gpu")
-        for reading in (self.cpu, self.gpu):
-            reading.setMinimumWidth(130)
-            self._readings.addWidget(reading)
-        self._readings.addStretch(1)
+        self.cooler = CoolerView()
+        self.content.addWidget(self.cooler)
+        self.more_fans = text_label(role="soft")
+        self.content.addWidget(self.more_fans)
         self.chart = HistoryChart()
-        self._thermal_row.addLayout(self._readings)
-        self._thermal_row.addWidget(self.chart, 1)
-        thermal.body.addLayout(self._thermal_row)
-        self.fans_label = text_label(role="soft")
-        thermal.body.addWidget(self.fans_label)
-        self.content.addWidget(thermal)
+        self.content.addWidget(self.chart)
 
         self.modes: SettingsPanel | None = None
         if performance is not None:
             self.modes = SettingsPanel(performance)
             self.content.addWidget(self.modes)
             bind_feedback(self, performance)
+            self._performance = performance
+            self._marked = self._reported()
+            performance.changed.connect(self._mark_changes)
 
         battery = Panel()
         head = QHBoxLayout()
@@ -139,6 +109,11 @@ class DashboardPage(Page):
         self.sensor_grid.setHorizontalSpacing(36)
         self.sensor_grid.setVerticalSpacing(20)
         self.details.body.addLayout(self.sensor_grid)
+        self.reduce_motion = Check("Reduce motion")
+        self.reduce_motion.setToolTip("Keep the fans in the drawing and the switches still")
+        self.reduce_motion.setChecked(motion.reduced())
+        self.reduce_motion.toggled.connect(motion.set_reduced)
+        self.details.body.addWidget(self.reduce_motion, 0, Qt.AlignmentFlag.AlignLeft)
         self.details.setVisible(False)
         self.content.addWidget(self.details)
         self.content.addStretch(1)
@@ -155,6 +130,18 @@ class DashboardPage(Page):
     def _toggle_details(self, shown: bool) -> None:
         self.details.setVisible(shown)
 
+    def _reported(self) -> dict[str, Any]:
+        settings = self._performance.settings
+        return {key: settings[key] for key in _MARKED if settings.get(key) is not None}
+
+    def _mark_changes(self) -> None:
+        """Mark what the laptop reports as changed, whoever changed it."""
+        now = self._reported()
+        for key, value in now.items():
+            if key in self._marked and self._marked[key] != value:
+                self.chart.add_mark(key, change_text(key, value))
+        self._marked.update(now)
+
     def _sample(self) -> None:
         if self.model.available:
             state = self.model.state
@@ -166,12 +153,11 @@ class DashboardPage(Page):
         details: Mapping[str, Any] = device if isinstance(device, dict) else {}
         self.subtitle_label.setText(str(details.get("product_name") or ""))
         self.refresh_btn.setEnabled(self.model.available and not self.model.refreshing)
-        self.cpu.set_value(cpu_temperature(state))
-        self.gpu.set_value(gpu_temperature(state))
         fans = main_fans(state)
-        self.fans_label.setText(
-            "    ".join(f"{fan.name}  {fan.text}" for fan in fans) or "No fan readings"
-        )
+        self.cooler.set_readings(cpu_temperature(state), gpu_temperature(state), fans)
+        extra = "    ".join(f"{fan.name}  {fan.text}" for fan in fans[2:])
+        self.more_fans.setText(extra)
+        self.more_fans.setVisible(bool(extra))
         self._sync_battery(state)
         self._sync_health(state)
         self._sync_details(state, details)
@@ -261,13 +247,3 @@ class DashboardPage(Page):
             columns[target].addLayout(block)
         for column in columns:
             column.addStretch(1)
-
-    def resizeEvent(self, event: QResizeEvent | None) -> None:
-        super().resizeEvent(event)
-        narrow = self.width() < 560
-        self._thermal_row.setDirection(
-            QBoxLayout.Direction.TopToBottom if narrow else QBoxLayout.Direction.LeftToRight
-        )
-        self._readings.setDirection(
-            QBoxLayout.Direction.LeftToRight if narrow else QBoxLayout.Direction.TopToBottom
-        )

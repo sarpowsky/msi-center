@@ -135,9 +135,14 @@ msi-center restore show|set|clear|status
 Launch `msi-center-gui`. If the daemon is not running, the window says how to start it
 and connects by itself once it runs.
 
-- **Dashboard:** CPU and GPU temperature with a five-minute history, fan speed,
-  performance controls and battery. **All sensors and system details** lists every
-  reading; hover over a value to see its source. A stopped GPU shows no reading.
+- **Dashboard:** the laptop's cooler with CPU and GPU temperature and fan speed, a
+  five-minute history, performance controls and battery. The pipes go from grey to red as
+  they get hotter. The drawing is a schematic; the real pipe layout differs between
+  models. The history marks each change of performance mode, fan mode or Cooler Boost, so
+  you can see its effect. **All sensors and system details** lists every reading; hover
+  over a value to see its source. A stopped GPU shows no reading.
+- The fans in the drawing turn only while the window is active. **Reduce motion**, under
+  **All sensors and system details**, stops them and the sliding switches.
 - **Performance:** performance mode, fan mode, Cooler Boost and, underneath, the
   experimental fan curve. While fan curves are off, the page says how an administrator can
   turn them on.

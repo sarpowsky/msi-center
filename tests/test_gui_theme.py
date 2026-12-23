@@ -28,8 +28,10 @@ def test_text_and_control_contrast(theme: Tokens) -> None:
     assert _contrast(theme.on_ink, theme.ink) >= 4.5
     for kind in ("warning", "error", "success"):
         assert _contrast(getattr(theme, kind), getattr(theme, f"{kind}_ground")) >= 4.5
-    for mark in (theme.cpu, theme.gpu, theme.focus, theme.control_line):
+    for mark in (theme.focus, theme.control_line):
         assert _contrast(mark, theme.surface) >= 3
+    for heat in theme.heat:  # pipes and the history line lie on the page itself
+        assert _contrast(heat, theme.background) >= 3
 
 
 def test_dark_desktop_palette_is_recognised_without_a_scheme_hint() -> None:

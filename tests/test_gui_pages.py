@@ -366,9 +366,9 @@ def test_dashboard_shows_readings_controls_and_every_sensor(qapp: QApplication) 
     system, _ = _model("system", schema={"settings": []})
     performance, fake = _model("performance")
     page = DashboardPage(system, performance)
-    assert page.cpu.value.text() == "62 °C" and page.gpu.value.text() == "47 °C"
-    assert "CPU fan  2700 RPM" in page.fans_label.text()
-    assert "Fan 3" not in page.fans_label.text()
+    assert page.cooler.cpu_text == "62°" and page.cooler.gpu_text == "47°"
+    assert "CPU fan 2700 RPM" in page.cooler.accessibleDescription()
+    assert page.more_fans.isHidden()  # the empty third and fourth channel
     assert "78%" in page.battery_label.text()
     assert page.advice_notice.text.startswith("Competing tool")
     assert page.health_notice.isHidden()
@@ -393,7 +393,7 @@ def test_dashboard_updates_live_and_puts_serious_findings_on_top(qapp: QApplicat
     state["temperatures"][7]["value_c"] = 91
     state["warnings"] = [{"code": "x", "severity": "high", "message": "raw EC writes enabled"}]
     fake.state_callbacks[0](state)
-    assert page.cpu.value.text() == "91 °C"
+    assert page.cooler.cpu_text == "91°"
     assert page.sensor_labels == labels  # same sensors: updated in place
     assert "raw EC writes" in page.health_notice.text
     assert page.advice_notice.isHidden()
@@ -411,7 +411,7 @@ def test_dashboard_without_telemetry_or_battery(qapp: QApplication) -> None:
     }
     system, _ = _model("system", empty, {"settings": []})
     page = DashboardPage(system)
-    assert page.cpu.value.text() == "–"
+    assert page.cooler.cpu_text == "–"
     assert "No sensor readings" in page.health_notice.text
     assert page.battery_panel.isHidden()
     assert "None" not in _texts(page)

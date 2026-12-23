@@ -1,7 +1,7 @@
 """Colour tokens and stylesheet for the MSI Center GUI.
 
-The interface itself is neutral: colour is reserved for data (CPU and GPU readings,
-keyboard zones) and for messages that need attention.
+The interface itself is neutral: colour is reserved for temperature, keyboard zones and
+messages that need attention.
 """
 
 from __future__ import annotations
@@ -24,8 +24,6 @@ class Tokens:
     ink_soft: str
     ink_disabled: str
     on_ink: str
-    cpu: str
-    gpu: str
     focus: str
     warning: str
     warning_ground: str
@@ -33,7 +31,13 @@ class Tokens:
     error_ground: str
     success: str
     success_ground: str
+    metal_line: str
+    well: str
+    blade: str
+    heat: tuple[str, ...]  # one colour for each step of HEAT_STEPS
 
+
+HEAT_STEPS = (35.0, 50.0, 65.0, 78.0, 92.0)
 
 LIGHT = Tokens(
     background="#f1f2f4",
@@ -45,8 +49,6 @@ LIGHT = Tokens(
     ink_soft="#555c64",
     ink_disabled="#9aa0a7",
     on_ink="#ffffff",
-    cpu="#cc3f1b",
-    gpu="#1d6cb5",
     focus="#1d6cb5",
     warning="#7a4a00",
     warning_ground="#fdf0d5",
@@ -54,6 +56,10 @@ LIGHT = Tokens(
     error_ground="#fbe6e4",
     success="#1b6b3d",
     success_ground="#e0f2e7",
+    metal_line="#b3bac1",
+    well="#e6e9ec",
+    blade="#7d868f",
+    heat=("#4f6b80", "#7c766a", "#b8692a", "#d84a1c", "#c42a12"),
 )
 
 DARK = Tokens(
@@ -66,8 +72,6 @@ DARK = Tokens(
     ink_soft="#a5acb4",
     ink_disabled="#666d75",
     on_ink="#141619",
-    cpu="#ff7d57",
-    gpu="#5fb2f5",
     focus="#5fb2f5",
     warning="#f3c26b",
     warning_ground="#332a16",
@@ -75,6 +79,10 @@ DARK = Tokens(
     error_ground="#3a201e",
     success="#74d19b",
     success_ground="#182f22",
+    metal_line="#3d444b",
+    well="#181b1e",
+    blade="#7d868f",
+    heat=("#5b7486", "#8b8a7f", "#d08a4a", "#f0642e", "#ff3b1f"),
 )
 
 
@@ -107,6 +115,26 @@ def palette_is_dark(palette: QPalette) -> bool:
 
 def tokens() -> Tokens:
     return DARK if is_dark() else LIGHT
+
+
+def heat_color(celsius: float | None) -> QColor:
+    """The colour of a temperature; steel grey when there is no reading."""
+    t = tokens()
+    if celsius is None:
+        return QColor(t.metal_line)
+    if celsius <= HEAT_STEPS[0]:
+        return QColor(t.heat[0])
+    for index in range(1, len(HEAT_STEPS)):
+        low, high = HEAT_STEPS[index - 1], HEAT_STEPS[index]
+        if celsius <= high:
+            share = (celsius - low) / (high - low)
+            old, new = QColor(t.heat[index - 1]), QColor(t.heat[index])
+            return QColor(
+                round(old.red() + (new.red() - old.red()) * share),
+                round(old.green() + (new.green() - old.green()) * share),
+                round(old.blue() + (new.blue() - old.blue()) * share),
+            )
+    return QColor(t.heat[-1])
 
 
 def _palette(t: Tokens) -> QPalette:
@@ -159,7 +187,7 @@ def stylesheet(t: Tokens, base: int = 14) -> str:
     QLabel[role="soft"] {{ color: {t.ink_soft}; font-size: {base - 1}px; }}
     QLabel[role="reading"] {{ font-size: {base * 16 // 7}px; font-weight: 500; }}
 
-    #panel {{ background: {t.surface}; border: 1px solid {t.line}; border-radius: 10px; }}
+    #panel {{ background: transparent; border: none; }}
     #divider {{ background: {t.line}; border: none; }}
 
     QPushButton {{ background: {t.surface}; color: {t.ink}; border: 1px solid {t.control_line};
@@ -188,10 +216,10 @@ def stylesheet(t: Tokens, base: int = 14) -> str:
     #segmented QPushButton {{ background: transparent; border: 2px solid transparent;
         border-radius: 5px; padding: 0 10px; min-height: 26px; color: {t.ink_soft}; }}
     #segmented QPushButton:hover {{ color: {t.ink}; }}
-    #segmented QPushButton:checked {{ background: {t.ink}; color: {t.on_ink}; }}
+    #segmented QPushButton:checked {{ color: {t.on_ink}; }}
     #segmented QPushButton:focus {{ border: 2px solid {t.focus}; }}
     #segmented QPushButton:disabled {{ color: {t.ink_disabled}; }}
-    #segmented QPushButton:checked:disabled {{ background: {t.line}; color: {t.ink_soft}; }}
+    #segmented QPushButton:checked:disabled {{ color: {t.ink_soft}; }}
 
     QComboBox, QSpinBox, QLineEdit {{ background: {t.surface}; color: {t.ink};
         border: 1px solid {t.control_line}; border-radius: 6px; padding: 0 10px;
@@ -209,7 +237,7 @@ def stylesheet(t: Tokens, base: int = 14) -> str:
     QListWidget#rows {{ background: transparent; border: none; outline: none; }}
     QListWidget#rows::item {{ height: 36px; padding: 0 10px; border-radius: 6px;
         border: 2px solid transparent; color: {t.ink}; }}
-    QListWidget#rows::item:hover {{ background: {t.background}; }}
+    QListWidget#rows::item:hover {{ background: {t.surface}; }}
     QListWidget#rows::item:selected {{ background: {t.raised}; }}
     QListWidget#rows::item:selected:focus {{ border-color: {t.focus}; }}
 

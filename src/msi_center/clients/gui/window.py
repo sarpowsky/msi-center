@@ -108,7 +108,7 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.setWindowTitle("MSI Center")
         self.setMinimumSize(640, 480)
-        self.resize(980, 700)
+        self.resize(980, 780)
         self.models: dict[str, ModuleModel] = {}
         self.pages: dict[str, QWidget] = {}
 

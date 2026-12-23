@@ -142,6 +142,14 @@ def choice_help(key: str, value: Any) -> str:
     return known[1] if known else ""
 
 
+def change_text(key: str, value: Any) -> str:
+    """A few words for a setting that just changed, as a mark on the history."""
+    if isinstance(value, bool):
+        return f"{setting_label({'key': key})} {'on' if value else 'off'}"
+    label = choice_label(key, value)
+    return f"{label} fans" if key == "fan_mode" else label
+
+
 def setting_label(spec: Mapping[str, Any]) -> str:
     key = str(spec.get("key"))
     known = _SETTINGS.get(key)

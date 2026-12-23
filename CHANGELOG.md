@@ -9,9 +9,10 @@ API versioning is separate (currently **daemon API v1**, interface
 
 ### Changed
 
-- Redesigned desktop app. The Dashboard shows CPU and GPU temperature with a five-minute
-  history, fan speed, battery and the performance controls; duplicate and empty sensor
-  channels moved to **All sensors and system details**.
+- Redesigned desktop app. The Dashboard draws the laptop's cooler: heat pipes take the
+  colour of the CPU and GPU temperature and the fans turn with their reported speed.
+  Performance controls and battery are below it; duplicate and empty sensor channels
+  moved to **All sensors and system details**.
 - Settings use fitting controls (switches, steps, sliders) with plain names, and apply as
   soon as they change. The value read back is shown, so a failed write moves the control
   back. Lighting, fan curves and automation rules still wait for an explicit button.
@@ -26,6 +27,10 @@ API versioning is separate (currently **daemon API v1**, interface
 
 - **Save current settings** creates a profile from the GUI.
 - Deleting a profile can be undone.
+- The five-minute temperature history marks when the performance mode, fan mode or Cooler
+  Boost changed, also when a key or an automation rule changed it.
+- **Reduce motion** keeps the drawing and the switches still. The choice is stored in
+  `~/.config/msi-center/gui.conf`.
 
 ### Removed
 

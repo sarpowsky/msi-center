@@ -3,13 +3,15 @@
 from __future__ import annotations
 
 from collections import deque
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from typing import Any
 
 from PyQt6.QtCore import QPointF, QRectF, QSize, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import (
+    QBrush,
     QColor,
     QFont,
+    QLinearGradient,
     QPainter,
     QPainterPath,
     QPaintEvent,
@@ -35,7 +37,8 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from msi_center.clients.gui.theme import tokens
+from msi_center.clients.gui import motion
+from msi_center.clients.gui.theme import HEAT_STEPS, heat_color, tokens
 
 PAGE_WIDTH = 860
 
@@ -60,13 +63,15 @@ def button(text: str, role: str = "") -> QPushButton:
 
 
 class Panel(QFrame):
-    """A surface for one group of content. Panels are never nested."""
+    """One group of content. It lies on the page: space shows the group, not a box."""
+
+    GAP = 14  # below a group, on top of the page's own spacing
 
     def __init__(self, heading: str = "") -> None:
         super().__init__()
         self.setObjectName("panel")
         self.body = QVBoxLayout(self)
-        self.body.setContentsMargins(20, 16, 20, 16)
+        self.body.setContentsMargins(0, 0, 0, self.GAP)
         self.body.setSpacing(12)
         self._row_count = 0
         if heading:
@@ -336,7 +341,10 @@ class Segmented(QFrame):
         layout.setContentsMargins(3, 3, 3, 3)
         layout.setSpacing(2)
         self._group = QButtonGroup(self)
+        self._group.idToggled.connect(self._on_toggled)
         self._values = [value for value, _label in choices]
+        self._start = QRectF()  # where the highlight set off from
+        self._glide = motion.Glide(self, motion.SWITCH_MS, self.update, 1.0)
         self.buttons: list[QPushButton] = []
         for index, (value, label) in enumerate(choices):
             item = button(label)
@@ -362,6 +370,41 @@ class Segmented(QFrame):
     def button_for(self, value: Any) -> QPushButton:
         return self.buttons[self._values.index(value)]
 
+    @property
+    def moving(self) -> bool:
+        return self._glide.moving
+
+    def _highlight(self, index: int) -> QRectF:
+        """The highlight on its way to a choice; it follows the choice when resized."""
+        end = QRectF(self.buttons[index].geometry())
+        if self._start.isEmpty():
+            return end
+        share = self._glide.value
+        left = self._start.left() + (end.left() - self._start.left()) * share
+        width = self._start.width() + (end.width() - self._start.width()) * share
+        return QRectF(left, end.top(), width, end.height())
+
+    def _on_toggled(self, index: int, checked: bool) -> None:
+        if index >= len(self.buttons):
+            return
+        if not checked:
+            self._start = self._highlight(index)  # also right in the middle of a move
+            self.update()
+        else:
+            self._glide.go(1.0, start=0.0 if not self._start.isEmpty() else 1.0)
+
+    def paintEvent(self, event: QPaintEvent | None) -> None:
+        super().paintEvent(event)
+        index = self._group.checkedId()
+        if index < 0:
+            return
+        t = tokens()
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor(t.ink if self.buttons[index].isEnabled() else t.line))
+        painter.drawRoundedRect(self._highlight(index), 5, 5)
+
 
 class Toggle(QCheckBox):
     """An on/off switch. It stays a QCheckBox for keyboard and screen readers."""
@@ -371,6 +414,20 @@ class Toggle(QCheckBox):
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setFocusPolicy(Qt.FocusPolicy.TabFocus)
         self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
+
+        self._glide = motion.Glide(self, motion.SWITCH_MS, self.update)
+
+    @property
+    def knob_position(self) -> float:
+        return self._glide.value
+
+    def checkStateSet(self) -> None:
+        super().checkStateSet()
+        self._glide.go(float(self.isChecked()))
+
+    def nextCheckState(self) -> None:
+        super().nextCheckState()
+        self._glide.go(float(self.isChecked()))
 
     def sizeHint(self) -> QSize:
         return QSize(50, 32)
@@ -392,7 +449,7 @@ class Toggle(QCheckBox):
             painter.setPen(QPen(QColor(t.control_line if self.isEnabled() else t.line), 1.5))
             painter.setBrush(QColor(t.surface))
         painter.drawRoundedRect(track, 11, 11)
-        knob = QPointF(track.right() - 11 if on else track.left() + 11, track.center().y())
+        knob = QPointF(track.left() + 11 + 20 * self.knob_position, track.center().y())
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(
             QColor(t.on_ink if on else (t.ink_soft if self.isEnabled() else t.ink_disabled))
@@ -489,21 +546,65 @@ class SliderField(QWidget):
         self.committed.emit(self.value())
 
 
+def place_names(
+    marks: Sequence[tuple[float, float, str]], limit: float
+) -> list[tuple[float, str]]:
+    """Where to write the names of marks given as position, width and text.
+
+    Newest first, so an older name that would run into a newer one is left out.
+    """
+    result: list[tuple[float, str]] = []
+    free = limit
+    for x, width, text in reversed(marks):
+        start = min(x, limit - width)
+        if start + width <= free:
+            result.append((start, text))
+            free = start - 8
+    return result
+
+
 class HistoryChart(QWidget):
-    """CPU and GPU temperature over the last few minutes, collected by this window."""
+    """CPU and GPU temperature over the last few minutes, collected by this window.
+
+    A changed setting leaves a mark at its moment, so its effect can be seen.
+    """
 
     CAPACITY = 150  # samples; one every two seconds makes five minutes
     _LOW, _HIGH = 30.0, 100.0
+    _MARGIN = 44
 
     def __init__(self) -> None:
         super().__init__()
-        self.setMinimumHeight(150)
+        self.setFixedHeight(136)
         self.samples: deque[tuple[float | None, float | None]] = deque(maxlen=self.CAPACITY)
+        self._count = 0  # samples ever added, so marks can move along with them
+        self._marks: dict[int, dict[str, str]] = {}
         self.setAccessibleName("Temperature history, last five minutes")
+
+    @property
+    def marks(self) -> list[tuple[int, str]]:
+        """Position in ``samples`` and text of each mark, oldest first."""
+        oldest = self._count - len(self.samples)
+        return [(at - oldest, ", ".join(texts.values())) for at, texts in self._marks.items()]
 
     def add_sample(self, cpu: float | None, gpu: float | None) -> None:
         self.samples.append((cpu, gpu))
+        self._count += 1
+        oldest = self._count - len(self.samples)
+        self._marks = {at: texts for at, texts in self._marks.items() if at >= oldest}
+        self._describe()
         self.update()
+
+    def add_mark(self, key: str, text: str) -> None:
+        """Mark the newest sample. One setting has one mark there: its last value."""
+        if self.samples:
+            self._marks.setdefault(self._count - 1, {})[key] = text
+            self._describe()
+            self.update()
+
+    def _describe(self) -> None:
+        changes = "; ".join(text for _index, text in self.marks)
+        self.setAccessibleDescription(f"Changes, oldest first: {changes}" if changes else "")
 
     def paintEvent(self, _event: QPaintEvent | None) -> None:
         t = tokens()
@@ -512,7 +613,7 @@ class HistoryChart(QWidget):
         font = QFont(self.font())
         font.setPixelSize(12)
         painter.setFont(font)
-        plot = QRectF(0, 8, self.width() - 42, self.height() - 32)
+        plot = QRectF(0, 20, self.width() - self._MARGIN, self.height() - 42)
 
         def y_of(value: float) -> float:
             share = (min(max(value, self._LOW), self._HIGH) - self._LOW) / (
@@ -520,69 +621,79 @@ class HistoryChart(QWidget):
             )
             return plot.bottom() - share * plot.height()
 
-        for mark in (40, 60, 80, 100):
-            y = round(y_of(mark)) + 0.5
+        left = Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
+        for degrees in (40, 60, 80):
+            y = round(y_of(degrees)) + 0.5
             painter.setPen(QPen(QColor(t.line), 1))
-            painter.drawLine(QPointF(plot.left(), y), QPointF(plot.right(), y))
+            painter.drawLine(QPointF(30, y), QPointF(plot.right(), y))
             painter.setPen(QColor(t.ink_soft))
-            painter.drawText(
-                QRectF(plot.right() + 6, y - 8, 36, 16),
-                Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
-                f"{mark}°",
-            )
-        base = QRectF(plot.left(), plot.bottom() + 6, plot.width(), 16)
-        painter.setPen(QColor(t.ink_soft))
+            painter.drawText(QRectF(0, y - 8, 28, 16), left, f"{degrees}°")
+        base = QRectF(30, plot.bottom() + 5, plot.width() - 30, 16)
         painter.drawText(base, Qt.AlignmentFlag.AlignLeft, "5 min ago")
         painter.drawText(base, Qt.AlignmentFlag.AlignRight, "Now")
 
-        step = plot.width() / (self.CAPACITY - 1)
+        step = (plot.width() - 30) / (self.CAPACITY - 1)
         first = self.CAPACITY - len(self.samples)
-        for series, color in ((1, t.gpu), (0, t.cpu)):
+
+        def x_of(index: int) -> float:
+            return 30 + (first + index) * step
+
+        self._paint_marks(painter, plot, x_of)
+        ends: list[tuple[float, str]] = []
+        heat = QLinearGradient(0, y_of(HEAT_STEPS[-1]), 0, y_of(HEAT_STEPS[0]))
+        span = HEAT_STEPS[-1] - HEAT_STEPS[0]
+        for celsius in HEAT_STEPS:
+            heat.setColorAt((HEAT_STEPS[-1] - celsius) / span, heat_color(celsius))
+        for series, name, brush, width in (
+            (1, "GPU", QBrush(QColor(t.ink_soft)), 1.5),
+            (0, "CPU", QBrush(heat), 2.5),
+        ):
             path = QPainterPath()
             drawing = False
-            last: QPointF | None = None
+            last = QPointF()
             for index, sample in enumerate(self.samples):
                 value = sample[series]
                 if value is None:
                     drawing = False
                     continue
-                last = QPointF(plot.left() + (first + index) * step, y_of(value))
+                last = QPointF(x_of(index), y_of(value))
                 if drawing:
                     path.lineTo(last)
                 else:
                     path.moveTo(last)
                     drawing = True
             painter.setBrush(Qt.BrushStyle.NoBrush)
-            painter.setPen(
-                QPen(
-                    QColor(color),
-                    2,
-                    Qt.PenStyle.SolidLine,
-                    Qt.PenCapStyle.RoundCap,
-                    Qt.PenJoinStyle.RoundJoin,
-                )
-            )
+            line, cap = Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap
+            painter.setPen(QPen(brush, width, line, cap, Qt.PenJoinStyle.RoundJoin))
             painter.drawPath(path)
-            if last is not None and drawing:
+            if drawing:
                 painter.setPen(Qt.PenStyle.NoPen)
-                painter.setBrush(QColor(color))
-                painter.drawEllipse(last, 3.5, 3.5)
+                painter.setBrush(brush)
+                painter.drawEllipse(last, width + 1, width + 1)
+                ends.append((last.y(), name))
+        if len(ends) == 2 and abs(ends[0][0] - ends[1][0]) < 15:
+            # Keep both names readable, the hotter one on top.
+            middle = (ends[0][0] + ends[1][0]) / 2
+            hot, cold = sorted(ends)
+            ends = [(middle - 7.5, hot[1]), (middle + 7.5, cold[1])]
+        for y, name in ends:
+            painter.setPen(QColor(t.ink if name == "CPU" else t.ink_soft))
+            painter.drawText(QRectF(plot.right() + 10, y - 8, 34, 16), left, name)
 
-
-class Swatch(QWidget):
-    """A small colour key that ties a reading to its chart line."""
-
-    def __init__(self, token: str) -> None:
-        super().__init__()
-        self._token = token
-        self.setFixedSize(10, 10)
-
-    def paintEvent(self, _event: QPaintEvent | None) -> None:
-        painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(QColor(getattr(tokens(), self._token)))
-        painter.drawEllipse(1, 1, 8, 8)
+    def _paint_marks(
+        self, painter: QPainter, plot: QRectF, x_of: Callable[[int], float]
+    ) -> None:
+        t = tokens()
+        placed: list[tuple[float, float, str]] = []
+        painter.setPen(QPen(QColor(t.control_line), 1))
+        for index, text in self.marks:
+            x = round(x_of(index)) + 0.5
+            painter.drawLine(QPointF(x, 18), QPointF(x, plot.bottom()))
+            placed.append((x, painter.fontMetrics().horizontalAdvance(text) + 2, text))
+        painter.setPen(QColor(t.ink))
+        for start, text in place_names(placed, self.width()):
+            box = QRectF(start, 0, self.width(), 16)
+            painter.drawText(box, Qt.AlignmentFlag.AlignLeft, text)
 
 
 class BatteryGauge(QWidget):

@@ -5,10 +5,20 @@ from __future__ import annotations
 from typing import Any
 
 from PyQt6.QtCore import QPointF, QRectF, Qt, pyqtSignal
-from PyQt6.QtGui import QColor, QFont, QPainter, QPaintEvent, QPen, QPolygonF, QResizeEvent
+from PyQt6.QtGui import (
+    QBrush,
+    QColor,
+    QFont,
+    QLinearGradient,
+    QPainter,
+    QPaintEvent,
+    QPen,
+    QPolygonF,
+    QResizeEvent,
+)
 from PyQt6.QtWidgets import QBoxLayout, QGridLayout, QHBoxLayout, QSpinBox, QVBoxLayout, QWidget
 
-from msi_center.clients.gui.theme import tokens
+from msi_center.clients.gui.theme import heat_color, tokens
 from msi_center.clients.gui.widgets import NumberBox, button, text_label
 from msi_center.core.errors import ValidationError
 
@@ -48,10 +58,17 @@ class _CurvePlot(QWidget):
             )
             for temp, fan in self.points
         ]
-        color = QColor(t.cpu if self.isEnabled() else t.ink_disabled)
-        painter.setPen(QPen(color, 2))
+        # The same colours as the pipes on the Dashboard: left to right is temperature here.
+        ink = QBrush(QColor(t.ink_disabled))
+        if self.isEnabled():
+            heat = QLinearGradient(plot.left(), 0, plot.right(), 0)
+            for step in range(11):
+                celsius = self._low + (self._high - self._low) * step / 10
+                heat.setColorAt(step / 10, heat_color(celsius))
+            ink = QBrush(heat)
+        painter.setPen(QPen(ink, 2.5))
         painter.drawPolyline(QPolygonF(line))
-        painter.setBrush(color)
+        painter.setBrush(ink)
         painter.setPen(Qt.PenStyle.NoPen)
         for point in line:
             painter.drawEllipse(point, 4, 4)

@@ -248,7 +248,8 @@
   after a daemon restart), `gui/model.py` (`ModuleModel`: one per module, shared by every
   view; instant writes, queueing, denied retry, read-back errors), `gui/labels.py`
   (wording, reasons and sensor grouping, no Qt), `gui/theme.py` (light/dark tokens),
-  `gui/widgets.py`, `gui/controls.py` (schema kind to control), `gui/curve.py` (fan curve
+  `gui/widgets.py`, `gui/motion.py` (animation rules and the Reduce motion choice),
+  `gui/cooler.py` (Dashboard cooler drawing), `gui/controls.py` (schema kind to control), `gui/curve.py` (fan curve
   editor), `gui/module_page.py` (`ModulePage` schema-driven fallback, `StagedPanel` for
   experimental settings with the risk notice, Performance/Battery/System Controls pages),
   `gui/dashboard_page.py`, `gui/profiles_page.py`, `gui/window.py`, `gui/app.py` (lazy
