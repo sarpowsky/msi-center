@@ -3,7 +3,7 @@
 > Status: M1–M7 implemented/prepared test-first and M1–M7 audit-hardened (Audit 9 fixed
 > M7 findings; Audit 10 covers release execution). Version 1.2.0 is published on GitHub: annotated
 > `v1.2.0` tag and the reproducible release tarball as release asset, with its
-> sha256 in `PKGBUILD`/`.SRCINFO`, 529 passing tests. M3.5 is
+> sha256 in `PKGBUILD`/`.SRCINFO`, 530 passing tests. M3.5 is
 > resolved on the reference machine (`msi-ec` 0.19, firmware `1585EMS2.111`, `doctor`
 > reports `msi_ec_ready`). Hardware smoke testing for M4/M5/M6, namcap package verification, AUR publication, clean-machine package
 > install/uninstall and old-repo migration notice remain external/hardware steps.

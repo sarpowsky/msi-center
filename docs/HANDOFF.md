@@ -33,7 +33,7 @@
   and was tested with fake data and on a private bus, not against real hardware.
 - **Released as 1.2.0:** CPU load, memory, storage and battery as drawn parts on the
   Dashboard, RGB keyboard brightness over HID, and setup advice under System checks.
-- **Current verification:** `529 passed` in the repository checkout via
+- **Current verification:** `530 passed` in the repository checkout via
   `.venv/bin/python -m pytest`; `.venv/bin/ruff check src tests` clean; `.venv/bin/mypy`
   clean (65 source files); `bash -n`, `desktop-file-validate`, `systemd-analyze verify`
   (with patched ExecStart), `makepkg --printsrcinfo` diff clean; release tarball builds

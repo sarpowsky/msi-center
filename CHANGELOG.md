@@ -30,6 +30,7 @@ automated tests against real hardware.
   findings (EC write support, world-writable hidraw, legacy udev rule). They stay
   available, counted, under **System checks**. Warnings about current problems remain
   at the top.
+- The Dashboard fits the smallest window with large text.
 
 ## [1.1.0] - 2026-12-23
 

@@ -15,7 +15,7 @@ A modular control center for MSI laptops on Arch Linux and Arch-based distributi
 > (app/package version **1.2.0**, daemon API **v1**), including the redesigned desktop app
 > with the cooler drawing, marked temperature history and reduced-motion choice. Release
 > execution also includes the GitHub repository with an annotated `v1.2.0` tag, a reproducible source tarball with its real sha256 recorded in
-> `PKGBUILD`/`.SRCINFO`, and a documented M3.5 upstream `msi-ec` investigation. 529
+> `PKGBUILD`/`.SRCINFO`, and a documented M3.5 upstream `msi-ec` investigation. 530
 > passing tests, including M5–M7 audit fixes (Audits 7–10). AUR publication,
 > namcap package verification, clean-machine
 > install/uninstall and hardware smoke tests remain pending maintainer/hardware steps.
