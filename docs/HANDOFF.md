@@ -28,7 +28,9 @@
   at `dist/msi-center-1.0.1.tar.gz` (gitignored) plus sidecar checksum, and release
   tarball/packaging tests updated. The release asset is not uploaded yet (URL not live
   until maintainer uploads the exact local tarball).
-- **Current verification:** `452 passed` in the repository checkout via
+- **Unreleased:** the GUI redesign on branch `gui-redesign` (not merged). It has only been
+  tested with fake data and on a private bus, not against real hardware.
+- **Current verification:** `507 passed` in the repository checkout via
   `.venv/bin/python -m pytest`; `.venv/bin/ruff check src tests` clean; `.venv/bin/mypy`
   clean (65 source files); `bash -n`, `desktop-file-validate`, `systemd-analyze verify`
   (with patched ExecStart), `makepkg --printsrcinfo` diff clean; release tarball builds
@@ -242,14 +244,16 @@
   `risk: experimental`; `--save` only passed/reported for `hardware_flash` schemas),
   `profile_cli.py`, `automation_cli.py`, `gui/bridge.py` (`DaemonGuiBridge`,
   `BridgeModuleController`, `BridgeLightingController`, `BridgeProfilesController`),
-  `gui/module_page.py` (`SimpleSettingsPage` supports bool/enum/int/curve QLineEdit with
-  validation, changed-field dirty tracking, ApplyResult errors/warnings, Polkit retry,
-  dynamic schema rebuild, risk notice label from state/schema; `DashboardPage`),
-  `gui/profiles_page.py` (`ProfilesPage` profiles/automation/restore/clear/import/export/
-  active/pending-refresh/error/deleted guards), `gui/window.py` (pages for Lighting/
-  Performance/Battery/System Controls/Fan & Thermal/Dashboard + Profiles & Automation),
-  `gui/app.py` (lazy PyQt6 import; builds bridge controllers incl. profiles and new
-  modules).
+  `gui/session.py` (`Session`: connects off the GUI thread, retries, reloads the window
+  after a daemon restart), `gui/model.py` (`ModuleModel`: one per module, shared by every
+  view; instant writes, queueing, denied retry, read-back errors), `gui/labels.py`
+  (wording, reasons and sensor grouping, no Qt), `gui/theme.py` (light/dark tokens),
+  `gui/widgets.py`, `gui/controls.py` (schema kind to control), `gui/curve.py` (fan curve
+  editor), `gui/module_page.py` (`ModulePage` schema-driven fallback, `StagedPanel` for
+  experimental settings with the risk notice, Performance/Battery/System Controls pages),
+  `gui/dashboard_page.py`, `gui/profiles_page.py`, `gui/window.py`, `gui/app.py` (lazy
+  PyQt6 import). `tests/msi_gui_preview.py OUTDIR [--dark] [--size WxH] [--scenario ...]`
+  renders every page offscreen with fake data.
 - `src/msi_center/data/boards/MS-1585.toml` (board metadata, kb_rgb 1462:1601, conflicts;
   deliberately no `[fan_curve]` offsets).
 - `packaging/arch/`: `PKGBUILD` (single package with Python daemon/CLI/GUI deps,

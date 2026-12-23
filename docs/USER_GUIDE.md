@@ -132,19 +132,30 @@ msi-center restore show|set|clear|status
 
 ## GUI
 
-Launch `msi-center-gui`. The sidebar shows available modules plus **Profiles &
-Automation**:
+Launch `msi-center-gui`. If the daemon is not running, the window says how to start it
+and connects by itself once it runs.
 
-- **Lighting:** 4 zone color buttons, presets, effect/speed/direction, Apply Temporary /
-  Apply & Save / Turn Off; write-only state is shown as unverified/cached.
-- **Performance / Battery / System Controls / Fan & Thermal:** schema-driven settings
-  with unchanged-field tracking, read-back errors/warnings, unavailable reasons and
-  Polkit Retry/Cancel flow.
-- **Dashboard:** live temperatures, fans, battery health, performance state, device
-  info and health warnings; read-only, auto-refreshes on daemon signals.
-- **Profiles & Automation:** list/apply/delete profiles, TOML export/import,
-  auto-switch rules (AC/battery/PPD mapping), boot restore profile and Clear API-set
-  restore, restore status and active profile marker.
+- **Dashboard:** CPU and GPU temperature with a five-minute history, fan speed,
+  performance controls and battery. **All sensors and system details** lists every
+  reading; hover over a value to see its source. A stopped GPU shows no reading.
+- **Performance:** performance mode, fan mode, Cooler Boost and, underneath, the
+  experimental fan curve. While fan curves are off, the page says how an administrator can
+  turn them on.
+- **Battery:** charge level, health, charge limit and Super Battery.
+- **Lighting:** click a zone on the keyboard drawing, or choose **All zones**, then pick a
+  color and an effect. **Apply** lasts until the keyboard loses power. **Apply and save**
+  also stores it in the keyboard. The keyboard cannot report its colors, so the page shows
+  a draft and what was last sent. Keyboard brightness is here too and applies right away.
+- **System Controls:** Fn and Windows key sides, webcam and other laptop switches.
+- **Profiles & Automation:** apply, delete (with undo), export and import profiles, save
+  the current settings as a profile, choose profiles for AC, battery and desktop power
+  modes, and the profile restored at startup.
+
+Switches, modes, brightness and the charge limit are written as soon as you change them.
+The page then shows the value read back from the laptop. If a write fails, the control
+returns to the real value and the page explains why. If permission is denied, you can try
+again or cancel. Lighting, fan curves, automation rules and startup restore wait for their
+own button.
 
 The GUI requires PyQt6; `msi-center-gui --version` works without it and missing PyQt6
 prints an install hint.

@@ -122,10 +122,8 @@ scripts; per-key RGB tools such as msi-perkeyrgb and MSIKLM only *eventually*, a
   daemon, plus `msi-center migrate-katana-rgb [--yes]` (explicit root command that
   removes only allowlisted legacy `msi-katana-rgb` files/udev rule; doctor beforehand
   flags them).
-- `msi-center-gui` PyQt6 desktop app: sidebar from daemon modules + Lighting page
-  ported from the old app (4 zone color buttons, apply checkboxes, quick presets,
-  effect/speed/direction controls, Apply Temporary / Apply & Save / Turn Off, state &
-  status labels). D-Bus calls run on a background asyncio bridge thread; the page shows
+- `msi-center-gui` PyQt6 desktop app with a Lighting page (four zones painted on a
+  keyboard drawing, effect/speed/direction, temporary and saved apply). D-Bus calls run on a background asyncio bridge thread; the page shows
   unavailable-module reasons, offers Retry/Cancel after Polkit denial, and refreshes on
   daemon `ModuleStateChanged`/`DeviceChanged` signals. GUI tests run headless with
   `QT_QPA_PLATFORM=offscreen`; `--version` works without PyQt6 installed and missing
@@ -173,7 +171,7 @@ scripts; per-key RGB tools such as msi-perkeyrgb and MSIKLM only *eventually*, a
   Dashboard page with Refresh, using the background bridge, unavailable-module
   disabling with reason, Polkit Retry/Cancel flow, cross-thread/deleted-widget guards
   and signal-driven refresh (`BridgeModuleController` generalizes the Lighting bridge
-  controller). Settings pages submit only changed fields, surface read-back errors and
+  controller). Settings apply when changed and write only changed fields, surface read-back errors and
   warnings/battery info from `ApplyResult`/state instead of claiming success, rebuild
   their form when a module's runtime schema becomes available, and Dashboard treats
   `degraded` as refreshable and formats missing battery fields as `n/a`. Offscreen tests
@@ -257,10 +255,10 @@ scripts; per-key RGB tools such as msi-perkeyrgb and MSIKLM only *eventually*, a
   precedence over the boot profile, then re-evaluates auto-switch rules.
 - **GUI Profiles & Automation page:** lists built-in/custom profiles with active marker
   and details, Apply/Delete, TOML Export/Import dialogs (import size checked),
-  auto-switch selectors (AC/battery/PPD mapping), boot restore profile selector
-  (preserving stored explicit modules) plus Clear API-set restore and restore status
-  text. All operations run through the background bridge (`BridgeProfilesController`),
-  report errors/warnings in the status label (including "No settings applied"),
+  saving current settings as a profile, undo after delete, auto-switch selectors
+  (AC/battery/PPD mapping), boot restore profile selector (preserving stored explicit
+  modules) plus a reset to the system default and restore status text. All operations run through the background bridge (`BridgeProfilesController`),
+  report errors/warnings on the page (including a profile that changed nothing),
   coalesce refresh requests received while busy after the operation finishes, and
   refresh on `ActiveProfileChanged`/`AutoSwitchTriggered`/`DeviceChanged` signals.
   `MainWindow`/`msi-center-gui` include this page.
@@ -321,7 +319,7 @@ scripts; per-key RGB tools such as msi-perkeyrgb and MSIKLM only *eventually*, a
   severity regardless of this opt-in.
 - **CLI/GUI:** generic `module` CLI supports the new `curve` assignment format
   (`TEMP:FAN, TEMP:FAN, ...`), lists/exposes `system_controls` and `fan_thermal`; the
-  schema-driven PyQt6 settings page supports curve line editing with validation and
+  Performance page has a curve point editor with validation and
   displays a highlighted experimental risk notice from module state.
 - **Board profiles:** the implementation/contribution workflow and safety/reset guide
   are documented below; existing `MS-1585` metadata/fixture tests remain valid and any

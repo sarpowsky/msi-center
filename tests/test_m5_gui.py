@@ -10,6 +10,7 @@ from typing import Any
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import pytest
+from msi_gui_preview import build_window
 from PyQt6 import sip
 from PyQt6.QtWidgets import QApplication
 
@@ -85,6 +86,7 @@ class FakeProfilesController:
         self.auto_calls: list[dict[str, Any]] = []
         self.boot_calls: list[dict[str, Any]] = []
         self.clear_boot_calls = 0
+        self.saved: list[tuple[str, dict[str, Any]]] = []
         self.import_calls: list[tuple[str, str]] = []
         self.refresh_callbacks: list[Any] = []
         self.deferred_futures: list[Future[Any]] = []
@@ -123,6 +125,11 @@ class FakeProfilesController:
                 "toml": f"schema_version = 1\n{modules_toml}",
             }
         )
+
+    def save_profile(self, name: str, data: dict[str, Any]) -> Future[Any]:
+        self.saved.append((name, dict(data)))
+        self.profiles.append({"name": name, "builtin": False, "modules": data["modules"]})
+        return _completed({"name": name})
 
     def import_profile(self, name: str, toml_text: str) -> Future[Any]:
         self.import_calls.append((name, toml_text))
@@ -164,131 +171,6 @@ class FakeProfilesController:
 
     def subscribe_refresh(self, callback: Any) -> None:
         self.refresh_callbacks.append(callback)
-
-
-def test_profiles_page_lists_applies_deletes_and_saves_automation(
-    qapp: QApplication, tmp_path: Path
-) -> None:
-    controller = FakeProfilesController()
-    page = ProfilesPage(controller)
-    _wait_until(lambda: page.profile_list.count() == 2)
-
-    page.profile_list.setCurrentRow(1)
-    qapp.processEvents()
-    assert "gaming (active)" in page.profile_list.item(1).text()
-    detail = page.profile_detail_label.text()
-    assert "gaming" in detail
-    assert "custom" in detail
-    assert "Active: yes" in detail
-    assert "performance" in detail
-
-    controller.apply_result = {
-        "profile": "gaming",
-        "results": {"performance": {"applied": {"shift_mode": "turbo"}}},
-        "warnings": ["example warning"],
-        "errors": [],
-    }
-    page.apply_btn.click()
-    assert controller.applied == [("gaming", False)]
-    controller.deferred_futures[0].set_result(controller.apply_result)
-    _wait_until(lambda: "Applied profile" in page.status_label.text())
-    assert "example warning" in page.status_label.text()
-
-    page.ac_combo.setCurrentText("balanced")
-    page.battery_combo.setCurrentText("gaming")
-    page.ppd_power_saver_combo.setCurrentText("balanced")
-    page.save_auto_btn.click()
-    _wait_until(lambda: bool(controller.auto_calls))
-    assert controller.auto_calls[-1] == {
-        "on_ac": "balanced",
-        "on_battery": "gaming",
-        "on_ppd_profile": {"power-saver": "balanced"},
-    }
-
-    page.restore_profile_combo.setCurrentText("gaming")
-    page.save_boot_btn.click()
-    _wait_until(lambda: bool(controller.boot_calls))
-    assert controller.boot_calls[-1] == {
-        "profile": "gaming",
-        "modules": {"battery": {"charge_limit": 70}},
-    }
-
-    page.clear_boot_btn.click()
-    _wait_until(lambda: controller.clear_boot_calls == 1)
-    _wait_until(lambda: "cleared" in page.status_label.text().lower())
-
-    exported = tmp_path / "exported.toml"
-    page._export_profile_to("gaming", str(exported))
-    _wait_until(lambda: exported.is_file())
-    assert "schema_version = 1" in exported.read_text(encoding="utf-8")
-
-    page.profile_list.setCurrentRow(1)
-    qapp.processEvents()
-    page.delete_btn.click()
-    _wait_until(lambda: controller.deleted == ["gaming"])
-    _wait_until(lambda: page.profile_list.count() == 1)
-
-
-def test_profiles_page_errors_deferred_busy_deleted_and_external_refresh(
-    qapp: QApplication,
-) -> None:
-    controller = FakeProfilesController()
-    page = ProfilesPage(controller)
-    _wait_until(lambda: page.profile_list.count() == 2)
-    page.profile_list.setCurrentRow(1)
-    qapp.processEvents()
-
-    page.apply_btn.click()
-    assert not page.apply_btn.isEnabled()
-    page.apply_btn.click()
-    assert len(controller.applied) == 1
-    before_busy_refresh = controller.list_calls
-    controller.refresh_callbacks[0]()
-    time.sleep(0.02)
-    assert controller.list_calls == before_busy_refresh
-    controller.deferred_futures[0].set_result(
-        {"profile": "gaming", "results": {}, "warnings": [], "errors": ["lighting: failed"]}
-    )
-    _wait_until(
-        lambda: "Error" in page.status_label.text()
-        and controller.list_calls > before_busy_refresh
-    )
-    assert "lighting: failed" in page.status_label.text()
-
-    page.apply_btn.click()
-    controller.deferred_futures[1].set_exception(RuntimeError("daemon exploded"))
-    _wait_until(lambda: "daemon exploded" in page.status_label.text())
-    assert page.apply_btn.isEnabled()
-
-    before_lists = controller.list_calls
-    assert controller.refresh_callbacks
-    controller.refresh_callbacks[0]()
-    _wait_until(lambda: controller.list_calls > before_lists)
-
-    failing = FakeProfilesController()
-    failing.fail_list = True
-    page2 = ProfilesPage(failing)
-    _wait_until(lambda: "daemon unavailable" in page2.status_label.text())
-
-    page._import_profile_text("big", "x" * (70 * 1024))
-    qapp.processEvents()
-    assert "too large" in page.status_label.text().lower()
-    assert controller.import_calls == []
-
-    deleted_controller = FakeProfilesController()
-    doomed = ProfilesPage(deleted_controller)
-    _wait_until(lambda: doomed.profile_list.count() == 2)
-    doomed.profile_list.setCurrentRow(1)
-    qapp.processEvents()
-    doomed.apply_btn.click()
-    sip.delete(doomed)
-    worker = threading.Thread(
-        target=deleted_controller.deferred_futures[0].set_result,
-        args=({"profile": "gaming", "results": {}, "warnings": [], "errors": []},),
-    )
-    worker.start()
-    worker.join(timeout=2)
-    qapp.processEvents()
 
 
 def test_bridge_profiles_controller_roundtrip(
@@ -355,3 +237,182 @@ def test_main_window_includes_profiles_page_when_controller_supplied(
     assert window.module_list.item(0).text() == "Profiles & Automation"
     page = window.stack.widget(0)
     assert isinstance(page, ProfilesPage)
+
+
+def _page(controller: FakeProfilesController, **kwargs: Any) -> ProfilesPage:
+    page = ProfilesPage(controller, **kwargs)
+    _wait_until(lambda: page.profile_list.count() == len(controller.profiles))
+    return page
+
+
+def _choose(combo: Any, name: str | None) -> None:
+    combo.setCurrentIndex(combo.findData(name))
+
+
+def test_profiles_page_lists_and_applies(qapp: QApplication) -> None:
+    controller = FakeProfilesController()
+    page = _page(controller)
+    assert "gaming (active)" in page.profile_list.item(1).text()
+    assert page.profile_name_label.text() == "gaming"  # the active one is preselected
+    assert "Performance mode: Turbo" in page.profile_detail_label.text()
+    assert not page.delete_btn.isHidden()
+    page.apply_btn.click()
+    assert controller.applied == [("gaming", False)]
+    assert not page.apply_btn.isEnabled()
+    page.apply_btn.click()
+    assert len(controller.applied) == 1
+    controller.deferred_futures[0].set_result(
+        {
+            "results": {"performance": {"applied": {"shift_mode": "turbo"}}},
+            "warnings": ["example warning"],
+            "errors": [],
+        }
+    )
+    _wait_until(lambda: "Applied gaming" in page.notice.text)
+    assert "example warning" in page.notice.text
+    page.profile_list.setCurrentRow(0)
+    assert "changes nothing" in page.profile_detail_label.text()
+    assert page.delete_btn.isHidden()
+
+
+def test_profile_apply_outcomes_are_told_apart(qapp: QApplication) -> None:
+    controller = FakeProfilesController()
+    page = _page(controller)
+    outcomes: list[tuple[Any, str, str]] = [
+        ({"results": {}, "errors": ["lighting: failed"]}, "error", "Could not apply"),
+        (
+            {"results": {"performance": {}}, "errors": ["lighting: failed"]},
+            "error",
+            "only part",
+        ),
+        ({"results": {}, "warnings": [], "errors": []}, "info", "changed nothing"),
+    ]
+    for index, (result, kind, text) in enumerate(outcomes):
+        page.apply_btn.click()
+        controller.deferred_futures[index].set_result(result)
+        assert page.notice.kind == kind and text in page.notice.text
+    page.apply_btn.click()
+    controller.deferred_futures[-1].set_exception(RuntimeError("daemon exploded"))
+    assert "daemon exploded" in page.notice.text
+    assert page.apply_btn.isEnabled()
+
+
+def test_automation_and_restore_are_saved_explicitly(qapp: QApplication) -> None:
+    controller = FakeProfilesController()
+    page = _page(controller)
+    assert not page.save_auto_btn.isEnabled() and not page.save_boot_btn.isEnabled()
+    _choose(page.battery_combo, "gaming")
+    _choose(page.ppd_power_saver_combo, "balanced")
+    assert controller.auto_calls == []
+    # An outside change must not throw the unsaved choice away.
+    controller.refresh_callbacks[0]()
+    assert page.battery_combo.currentData() == "gaming"
+    page.save_auto_btn.click()
+    assert controller.auto_calls == [
+        {
+            "on_ac": "balanced",
+            "on_battery": "gaming",
+            "on_ppd_profile": {"power-saver": "balanced"},
+        }
+    ]
+    assert not page.save_auto_btn.isEnabled()
+
+    _choose(page.restore_profile_combo, "balanced")
+    page.save_boot_btn.click()
+    assert controller.boot_calls == [
+        {"profile": "balanced", "modules": {"battery": {"charge_limit": 70}}}
+    ]
+    page.clear_boot_btn.click()
+    assert controller.clear_boot_calls == 1
+    assert page.restore_profile_combo.currentData() is None
+
+
+def test_missing_profile_in_a_rule_is_kept_visible(qapp: QApplication) -> None:
+    controller = FakeProfilesController()
+    controller.auto = {"on_ac": "gone"}
+    page = _page(controller)
+    assert page.ac_combo.currentText() == "gone (missing)"
+    assert not page.save_auto_btn.isEnabled()
+
+
+def test_delete_can_be_undone(qapp: QApplication) -> None:
+    controller = FakeProfilesController()
+    page = _page(controller)
+    page.delete_btn.click()
+    assert controller.deleted == ["gaming"]
+    assert page.profile_list.count() == 1
+    undo = page.notice.action("Undo")
+    assert undo is not None
+    undo.click()
+    assert controller.saved == [
+        (
+            "gaming",
+            {"schema_version": 1, "modules": {"performance": {"shift_mode": "turbo"}}},
+        )
+    ]
+
+
+def test_current_settings_become_a_profile(qapp: QApplication) -> None:
+    controller = FakeProfilesController()
+    settings = {"performance": {"shift_mode": "eco"}}
+    page = _page(controller, current_settings=lambda: settings)
+    page._save_current("  Büro / Ofis ")
+    assert controller.saved == [("b-ro-ofis", {"schema_version": 1, "modules": settings})]
+    page._save_current("gaming")
+    assert "already exists" in page.notice.text
+    page._save_current("???")
+    assert "letters or digits" in page.notice.text
+    settings.clear()
+    page._save_current("empty")
+    assert "no known settings" in page.notice.text
+    assert len(controller.saved) == 1
+
+
+def test_export_import_and_size_limit(qapp: QApplication, tmp_path: Path) -> None:
+    controller = FakeProfilesController()
+    page = _page(controller)
+    target = tmp_path / "exported.toml"
+    page._export_profile_to("gaming", str(target))
+    assert "schema_version = 1" in target.read_text(encoding="utf-8")
+    page._export_profile_to("gaming", str(tmp_path / "missing" / "x.toml"))
+    assert "Could not write" in page.notice.text
+    page._import_profile_text("big", "x" * (70 * 1024))
+    assert "too large" in page.notice.text and controller.import_calls == []
+    page._import_profile_text("small", "schema_version = 1\n")
+    assert controller.import_calls == [("small", "schema_version = 1\n")]
+    assert page.profile_list.count() == 3
+
+
+def test_profiles_load_failure_busy_refresh_and_deletion(qapp: QApplication) -> None:
+    failing = FakeProfilesController()
+    failing.fail_list = True
+    page = ProfilesPage(failing)
+    _wait_until(lambda: "daemon unavailable" in page.notice.text)
+    assert not page.save_auto_btn.isEnabled()
+
+    controller = FakeProfilesController()
+    page = _page(controller)
+    page.apply_btn.click()
+    before = controller.list_calls
+    controller.refresh_callbacks[0]()
+    assert controller.list_calls == before
+    controller.deferred_futures[0].set_result({"results": {"a": {}}})
+    assert controller.list_calls > before
+
+    page.apply_btn.click()
+    sip.delete(page)
+    worker = threading.Thread(
+        target=controller.deferred_futures[1].set_result, args=({"results": {}},)
+    )
+    worker.start()
+    worker.join(timeout=2)
+    qapp.processEvents()
+
+
+def test_window_offers_only_known_safe_settings_for_a_profile(qapp: QApplication) -> None:
+    window, _controllers, _profiles = build_window("fan_curve")
+    settings = window.current_settings()
+    assert set(settings) == {"performance", "battery", "system_controls"}
+    assert settings["battery"] == {"charge_limit": 80, "super_battery": False}
+    window, _controllers, _profiles = build_window("lighting_known")
+    assert window.current_settings()["lighting"]["effect"] == "wave"

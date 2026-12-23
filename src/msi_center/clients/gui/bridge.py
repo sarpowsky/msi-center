@@ -59,6 +59,9 @@ class DaemonGuiBridge:
     async def _connect(self) -> None:
         self._client = await DaemonClient.connect(self._bus_address)
         await self._client.add_signal_handler(self._on_signal)
+        self._client.add_owner_handler(
+            lambda present: self._emit_listeners("daemon_presence", present)
+        )
 
     def add_listener(self, listener: BridgeListener) -> None:
         with self._listeners_lock:

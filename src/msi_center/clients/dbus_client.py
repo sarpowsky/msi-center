@@ -65,6 +65,7 @@ class DaemonClient:
         self._bus = bus
         self._mutation_timeout = mutation_timeout
         self._signal_handlers: list[SignalCallback] = []
+        self._owner_handlers: list[Callable[[bool], None]] = []
         self._message_handler_added = False
         self._daemon_owner: str | None = None
         self._logger = logging.getLogger("msi_center.client")
@@ -332,6 +333,13 @@ class DaemonClient:
             self._message_handler_added = True
         self._signal_handlers.append(callback)
 
+    def add_owner_handler(self, callback: Callable[[bool], None]) -> None:
+        """Report the daemon leaving (``False``) or taking (``True``) its bus name.
+
+        Needs the match rules that ``add_signal_handler`` installs.
+        """
+        self._owner_handlers.append(callback)
+
     def _on_message(self, msg: Message) -> bool:
         if msg.message_type != MessageType.SIGNAL:
             return False
@@ -343,6 +351,11 @@ class DaemonClient:
             body = list(msg.body or [])
             if len(body) >= 3 and body[0] == BUS_NAME:
                 self._daemon_owner = str(body[2]) if body[2] else None
+                for handler in list(self._owner_handlers):
+                    try:
+                        handler(self._daemon_owner is not None)
+                    except Exception:
+                        self._logger.exception("owner handler failed")
             return False
         if msg.interface != INTERFACE or msg.path != OBJECT_PATH:
             return False

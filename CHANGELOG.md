@@ -7,6 +7,30 @@ API versioning is separate (currently **daemon API v1**, interface
 
 ## [Unreleased]
 
+### Changed
+
+- Redesigned desktop app. The Dashboard shows CPU and GPU temperature with a five-minute
+  history, fan speed, battery and the performance controls; duplicate and empty sensor
+  channels moved to **All sensors and system details**.
+- Settings use fitting controls (switches, steps, sliders) with plain names, and apply as
+  soon as they change. The value read back is shown, so a failed write moves the control
+  back. Lighting, fan curves and automation rules still wait for an explicit button.
+- Lighting is painted on a drawing of the keyboard, together with keyboard brightness.
+- Fn and Windows key sides are one choice. Changing only one of them was always rejected.
+- The experimental fan curve is part of the Performance page and has a point editor.
+- The window opens without the daemon, says how to start it, and reconnects by itself,
+  also after a daemon restart.
+- The app follows the desktop's light or dark scheme and font size.
+
+### Added
+
+- **Save current settings** creates a profile from the GUI.
+- Deleting a profile can be undone.
+
+### Removed
+
+- The one-click **Turn Off** lighting button. Choose the **Off** effect instead.
+
 ## [1.0.1] - 2026-12-23
 
 `v1.0.0` was only ever tagged locally and must not be published: its package `check()`
