@@ -2,8 +2,8 @@
 
 > Status: M1–M7 implemented/prepared test-first and M1–M7 audit-hardened (Audit 9 fixed
 > M7 findings; Audit 10 covers release execution). Local release execution is done: git
-> repository with annotated local `v1.0.1` tag (not pushed), reproducible release
-> tarball with real sha256 in `PKGBUILD`/`.SRCINFO`, 452 passing tests. M3.5 is
+> repository with annotated local `v1.1.0` tag (not pushed), reproducible release
+> tarball with real sha256 in `PKGBUILD`/`.SRCINFO`, 518 passing tests. M3.5 is
 > resolved on the reference machine (`msi-ec` 0.19, firmware `1585EMS2.111`, `doctor`
 > reports `msi_ec_ready`). Hardware smoke testing for M4/M5/M6, GitHub push/CI, release-asset
 > upload, namcap package verification, AUR publication, clean-machine package

@@ -7,6 +7,11 @@ API versioning is separate (currently **daemon API v1**, interface
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-23
+
+The daemon and its D-Bus API v1 are unchanged in this release. The desktop app was
+tested with fake data and on a private bus, not against real hardware.
+
 ### Changed
 
 - Redesigned desktop app. The Dashboard draws the laptop's cooler: heat pipes take the

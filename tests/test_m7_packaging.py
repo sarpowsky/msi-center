@@ -26,14 +26,14 @@ def test_app_and_metadata_versions_are_synchronized_semver() -> None:
     from msi_center import __version__
     from msi_center.core.service import API_VERSION
 
-    assert __version__ == "1.0.1"
+    assert __version__ == "1.1.0"
     assert re.fullmatch(r"\d+\.\d+\.\d+", __version__)
     pyproject = tomllib.loads(_read(REPO_ROOT / "pyproject.toml"))
     assert pyproject["project"]["version"] == __version__
     assert pyproject["project"]["name"] == "msi-center"
     assert API_VERSION == "1"
     changelog = _read(REPO_ROOT / "CHANGELOG.md")
-    assert "## [1.0.1]" in changelog
+    assert "## [1.1.0]" in changelog
     assert "API version 1" in changelog or "daemon api v1" in changelog.lower()
 
 
@@ -73,7 +73,7 @@ printf "install=%s\n" "$install"
         key, _, value = line.partition("=")
         values[key] = value
     assert values["pkgname"] == "msi-center"
-    assert values["pkgver"] == "1.0.1"
+    assert values["pkgver"] == "1.1.0"
     assert values["pkgrel"] == "1"
     assert "any" in values["arch"]
     assert "MIT" in values["license"]
@@ -131,7 +131,7 @@ printf "install=%s\n" "$install"
     assert srcinfo.is_file()
     srcinfo_text = _read(srcinfo)
     assert "pkgname = msi-center" in srcinfo_text
-    assert "pkgver = 1.0.1" in srcinfo_text
+    assert "pkgver = 1.1.0" in srcinfo_text
     assert "pkgrel = 1" in srcinfo_text
     assert "arch = any" in srcinfo_text
     assert "depends = python-dbus-fast" in srcinfo_text
@@ -293,7 +293,7 @@ def test_srcinfo_matches_pkgbuild_metadata() -> None:
         check=False,
     )
     assert result.returncode == 0
-    assert result.stdout.strip() == "msi-center 1.0.1 1"
+    assert result.stdout.strip() == "msi-center 1.1.0 1"
     srcinfo = subprocess.run(
         ["makepkg", "--printsrcinfo"],
         cwd=PACKAGING,
@@ -325,9 +325,9 @@ def test_pkgbuild_source_pins_published_release_asset_checksum() -> None:
     assert result.returncode == 0, result.stderr
     source_line, checksum = result.stdout.splitlines()
     assert source_line == (
-        "msi-center-1.0.1.tar.gz::"
-        "https://github.com/sarpowsky/msi-center/releases/download/v1.0.1/"
-        "msi-center-1.0.1.tar.gz"
+        "msi-center-1.1.0.tar.gz::"
+        "https://github.com/sarpowsky/msi-center/releases/download/v1.1.0/"
+        "msi-center-1.1.0.tar.gz"
     )
     assert "archive/refs/tags" not in source_line
     assert re.fullmatch(r"[0-9a-f]{64}", checksum)
@@ -359,7 +359,7 @@ def test_release_tarball_script_builds_reproducible_excluding_packaging(
             [
                 "bash",
                 "-c",
-                'umask "$1"; exec "$2" "1.0.1" "HEAD" "$3"',
+                'umask "$1"; exec "$2" "1.1.0" "HEAD" "$3"',
                 "_",
                 mask,
                 str(RELEASE_TARBALL_SCRIPT),
@@ -385,10 +385,10 @@ def test_release_tarball_script_builds_reproducible_excluding_packaging(
     )
     assert listing.returncode == 0, listing.stderr
     names = listing.stdout.splitlines()
-    assert "msi-center-1.0.1/pyproject.toml" in names
-    assert "msi-center-1.0.1/src/msi_center/__init__.py" in names
-    assert "msi-center-1.0.1/tests/test_m7_packaging.py" in names
-    assert not any(name.startswith("msi-center-1.0.1/packaging") for name in names)
+    assert "msi-center-1.1.0/pyproject.toml" in names
+    assert "msi-center-1.1.0/src/msi_center/__init__.py" in names
+    assert "msi-center-1.1.0/tests/test_m7_packaging.py" in names
+    assert not any(name.startswith("msi-center-1.1.0/packaging") for name in names)
 
 
 @pytest.mark.skipif(
@@ -417,14 +417,14 @@ def test_release_tarball_script_rejects_version_mismatch(tmp_path: Path) -> None
 )
 def test_pkgbuild_checksum_matches_tagged_release_tarball(tmp_path: Path) -> None:
     tag_check = subprocess.run(
-        ["git", "rev-parse", "--verify", "--quiet", "v1.0.1^{commit}"],
+        ["git", "rev-parse", "--verify", "--quiet", "v1.1.0^{commit}"],
         cwd=REPO_ROOT,
         capture_output=True,
         text=True,
         check=False,
     )
     if tag_check.returncode != 0:
-        pytest.skip("v1.0.1 tag not created yet")
+        pytest.skip("v1.1.0 tag not created yet")
 
     pkgbuild_check = subprocess.run(
         [
@@ -441,9 +441,9 @@ def test_pkgbuild_checksum_matches_tagged_release_tarball(tmp_path: Path) -> Non
     assert pkgbuild_check.returncode == 0, pkgbuild_check.stderr
     pinned = pkgbuild_check.stdout.strip()
 
-    tarball = tmp_path / "msi-center-1.0.1.tar.gz"
+    tarball = tmp_path / "msi-center-1.1.0.tar.gz"
     build = subprocess.run(
-        [str(RELEASE_TARBALL_SCRIPT), "1.0.1", "v1.0.1", str(tarball)],
+        [str(RELEASE_TARBALL_SCRIPT), "1.1.0", "v1.1.0", str(tarball)],
         cwd=REPO_ROOT,
         capture_output=True,
         text=True,

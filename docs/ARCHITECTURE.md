@@ -7,10 +7,10 @@
 > CLI/GUI, auto-switch, bounded boot/resume restore) and M6 (experimental
 > board-profiled ec_sys fan curves, system_controls toggles/LED backlight, board-profile
 > workflow) and M7 (production Arch packaging, desktop/icon assets, user/release docs,
-> changelog/migration notice, issue templates, Arch CI packaging validation; app 1.0.1,
+> changelog/migration notice, issue templates, Arch CI packaging validation; app 1.1.0,
 > daemon API v1) prepared test-first and audit-hardened (Audit 9; Audit 10 release
 > execution). Local release execution now includes git repository/annotated local tag
-> `v1.0.1`, reproducible release tarball with real sha256 in PKGBUILD/.SRCINFO, and
+> `v1.1.0`, reproducible release tarball with real sha256 in PKGBUILD/.SRCINFO, and
 > documented M3.5 upstream `msi-ec` 0.19 investigation. Actual GitHub push/CI/release
 > asset upload, AUR publishing, namcap package verification and hardware smoke tests
 > remain release/hardware operations. Revised after Claude Opus 5.5 and Antigravity
@@ -753,8 +753,8 @@ configurations or fan-curve offsets — those belong upstream in `msi-ec`.
 | ADR-018 | `system_controls` exposes allowlisted msi-ec toggles and LED backlight capabilities dynamically with read-back verification, partial capability support, and Fn/Win opposite-side validation | Added in M6, revised after Audit 8 |
 | ADR-019 | Experimental fan curves use exact-board, BIOS/EC-firmware-allowlisted verified ec_sys offsets only (no shipped MS-1585 offsets), admin config opt-in + `auth_admin_keep` (safe `mode=auto` uses `apply`), monotonic/bounded curve schema with `min_top_fan`, bounded byte backend with auto-first/verify/manual-last and failure/shutdown revert retained across failed re-probes, EC-decoded state (`curve_known`), prominent risk notice and full power-off reset guidance; upstream msi-ec remains preferred if it exposes fan curves | Added in M6, revised after Audit 8 |
 | ADR-020 | M7 release prep: app/package 1.0.0 with separate daemon API v1 SemVer policy; PKGBUILD/.SRCINFO/install script, desktop/icon, user/release docs, changelog/migration notice, issue templates and Arch CI job; AUR upload/git tagging/hardware smoke remain explicit release checklist items | Added in M7 |
-| ADR-021 | The GUI binds every view of a module to one `ModuleModel`; reversible settings are written on change and always show the read-back value, while Lighting, experimental and multi-part settings are staged behind Apply. Unknown modules still get a page from their schema. The window opens without the daemon and reconnects | GUI redesign, unreleased |
-| ADR-022 | The Dashboard shows cooling as a schematic drawn with QPainter: colour means temperature, movement means reported fan speed. It redraws only the fans, at 30 fps, and only while the window is visible and active. GUI-only preferences live in `QSettings`, never in the daemon | GUI redesign, unreleased |
+| ADR-021 | The GUI binds every view of a module to one `ModuleModel`; reversible settings are written on change and always show the read-back value, while Lighting, experimental and multi-part settings are staged behind Apply. Unknown modules still get a page from their schema. The window opens without the daemon and reconnects | GUI redesign, 1.1.0 |
+| ADR-022 | The Dashboard shows cooling as a schematic drawn with QPainter: colour means temperature, movement means reported fan speed. It redraws only the fans, at 30 fps, and only while the window is visible and active. GUI-only preferences live in `QSettings`, never in the daemon | GUI redesign, 1.1.0 |
 
 ## 11. Open questions
 

@@ -12,14 +12,16 @@ A modular control center for MSI laptops on Arch Linux and Arch-based distributi
 > `system_controls` msi-ec toggles/LED backlight, board-profile contribution workflow)
 > are implemented test-first; M7 packaging, desktop/icon assets, user/release docs,
 > changelog, migration notice, issue templates and Arch CI packaging job are prepared
-> (app/package version **1.0.1**, daemon API **v1**). Release execution also includes a
-> local git repository with an annotated local `v1.0.1` tag (not pushed), a reproducible
-> source tarball with its real sha256 recorded in `PKGBUILD`/`.SRCINFO`, and a documented
-> M3.5 upstream `msi-ec` investigation. 452 passing tests, including M5–M7 audit fixes
-> (Audits 7–10). Actual GitHub push/CI, release-asset upload, AUR publication, namcap
-> package verification, clean-machine install/uninstall and hardware smoke tests remain
-> pending maintainer/hardware steps. See [Architecture](docs/ARCHITECTURE.md),
-> [Roadmap](docs/ROADMAP.md) and [Audit log](docs/AUDIT.md).
+> (app/package version **1.1.0**, daemon API **v1**), including the redesigned desktop app
+> with the cooler drawing, marked temperature history and reduced-motion choice. Release
+> execution also includes a local git repository with an annotated local `v1.1.0` tag
+> (not pushed), a reproducible source tarball with its real sha256 recorded in
+> `PKGBUILD`/`.SRCINFO`, and a documented M3.5 upstream `msi-ec` investigation. 518
+> passing tests, including M5–M7 audit fixes (Audits 7–10). Actual GitHub push/CI,
+> release-asset upload, AUR publication, namcap package verification, clean-machine
+> install/uninstall and hardware smoke tests remain pending maintainer/hardware steps.
+> See [Architecture](docs/ARCHITECTURE.md), [Roadmap](docs/ROADMAP.md) and
+> [Audit log](docs/AUDIT.md).
 >
 > **Reference hardware note:** on the development Katana 15 B12VGK (`MS-1585`), the
 > `msi-ec` 0.19 (`r758.92102fc`) accepts EC firmware `1585EMS2.111` and `doctor` reports
@@ -384,7 +386,7 @@ bash -n packaging/arch/PKGBUILD packaging/arch/msi-center.install
 desktop-file-validate contrib/msi-center.desktop
 (cd packaging/arch && makepkg --printsrcinfo | diff -u .SRCINFO -)
 # reproducible release source tarball (excludes AUR packaging; upload as release asset)
-scripts/build-release-tarball.sh 1.0.1 v1.0.1 dist/msi-center-1.0.1.tar.gz
+scripts/build-release-tarball.sh 1.1.0 v1.1.0 dist/msi-center-1.1.0.tar.gz
 ```
 
 Tests spawn a private `dbus-daemon` and a real daemon subprocess (or an in-process

@@ -18,7 +18,7 @@
 set -euo pipefail
 umask 022
 
-version="${1:-1.0.1}"
+version="${1:-1.1.0}"
 ref="${2:-v${version}}"
 output="${3:-dist/msi-center-${version}.tar.gz}"
 
