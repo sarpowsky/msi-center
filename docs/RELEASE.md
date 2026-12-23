@@ -3,13 +3,13 @@
 ## Versioning (SemVer)
 
 - **Application/package version** (`pyproject.toml`, `src/msi_center/__init__.py`,
-  PKGBUILD/changelog) follows SemVer `MAJOR.MINOR.PATCH`. Current release: `1.1.0`.
+  PKGBUILD/changelog) follows SemVer `MAJOR.MINOR.PATCH`. Current release: `1.2.0`.
 - **Daemon D-Bus API version** (`API_VERSION = "1"` in `core/service.py`,
   `GetInfo().api_version`, interface `org.msicenter.Daemon1`) is versioned separately:
   additive methods/settings keep API `1`; breaking signature/semantic changes require a
   new API version/interface (`Daemon2`) and a major app bump. Clients check the reported
   `api_version`.
-- Tag format: `v<version>` (e.g. `v1.1.0`). Changelog keeps `[Unreleased]` plus a dated
+- Tag format: `v<version>` (e.g. `v1.2.0`). Changelog keeps `[Unreleased]` plus a dated
   section per release. The reference board hardware caveats must stay in the changelog
   and README until validated (M3.5).
 - Profile files keep `schema_version = 1`; bump and migrate explicitly if needed.
@@ -20,7 +20,7 @@ The Arch package source is a deterministic release asset, not GitHub's auto-gene
 tag archive (whose bytes/checksum can change and would also be self-referential if the
 tag tree contained its own checksum in `PKGBUILD`):
 
-- **Asset URL:** `https://github.com/sarpowsky/msi-center/releases/download/v1.1.0/msi-center-1.1.0.tar.gz`
+- **Asset URL:** `https://github.com/sarpowsky/msi-center/releases/download/v1.2.0/msi-center-1.2.0.tar.gz`
   (`packaging/arch/PKGBUILD` `source=` and `.SRCINFO`).
 - **Builder:** `scripts/build-release-tarball.sh [VERSION [REF [OUTPUT]]]`. It validates
   `pyproject.toml` version at the target ref, warns if `REF` is not an annotated tag,
@@ -30,23 +30,19 @@ tag tree contained its own checksum in `PKGBUILD`):
   normalized root ownership, commit-based mtime (from the latest commit touching
   packaged files so packaging-only commits keep the hash stable) and `gzip -n -9` so
   repeated builds of the same source tree are byte-identical across environments and
-  umasks. The archive contains a single top-level `msi-center-1.1.0/` directory and
+  umasks. The archive contains a single top-level `msi-center-1.2.0/` directory and
   its sidecar `.sha256` stores the archive basename so `sha256sum -c` works directly.
-- **Local verification:** build `dist/msi-center-1.1.0.tar.gz` twice and compare bytes,
+- **Local verification:** build `dist/msi-center-1.2.0.tar.gz` twice and compare bytes,
   compute `sha256sum`, and put that real 64-hex digest in `PKGBUILD`
   `sha256sums=()`; regenerate `.SRCINFO` with `makepkg --printsrcinfo`. The checksum in
   the repository was computed from this reproducible local tarball.
-- **Pending maintainer step:** the asset has not been uploaded to GitHub yet (no remote
-  and `gh` is not authenticated), so the release URL is not live until the exact
-  `dist/msi-center-1.1.0.tar.gz` file is uploaded unchanged as a release asset. Upload
-  the exact file (never regenerate/rename it after recording the checksum), and publish
-  release notes from `CHANGELOG.md`. Until then `makepkg` will fail to fetch the source;
-  for local package testing override `source=` with the local tarball as described in
-  `docs/USER_GUIDE.md`.
+- **Upload:** attach the exact `dist/msi-center-1.2.0.tar.gz` to the GitHub release (never
+  regenerate or rename it after recording the checksum) and take the release notes from
+  `CHANGELOG.md`. For local package testing without the asset, override `source=` as
+  described in `docs/USER_GUIDE.md`.
 
-Local git state at release execution: repository initialized on `main`, M1–M7 baseline
-imported, release-execution changes committed, annotated tag `v1.1.0` created locally.
-**No remote is configured and nothing has been pushed**; the tag/release is local-only.
+`v1.2.0` is the first version published on GitHub. `v1.0.0`, `v1.0.1` and `v1.1.0` were only
+tagged locally.
 
 ## Release checklist
 
@@ -90,9 +86,8 @@ imported, release-execution changes committed, annotated tag `v1.1.0` created lo
   (CLI/daemon/GUI scripts, systemd unit, D-Bus policy, Polkit policy, udev rule,
   `/etc/msi-center/config.toml` backup, desktop + icon, docs/licenses).
 - [ ] `namcap` on PKGBUILD and built package clean (or justify warnings). The Arch CI
-  job runs `namcap packaging/arch/PKGBUILD`; package-level namcap and GitHub CI green
-  run are still pending verification because namcap is not installed locally and the
-  repository has not been pushed.
+  job runs `namcap packaging/arch/PKGBUILD`; package-level namcap is
+  still pending because namcap is not installed locally.
 - [ ] Test upgrade from previous release, uninstall leaves `/var/lib` state and
   `/etc` config backup appropriately, and no unowned files are deleted.
 - [x] Desktop/XML/udev assets validated by tests; wheel contains `MS-1585.toml` and
@@ -103,10 +98,10 @@ imported, release-execution changes committed, annotated tag `v1.1.0` created lo
 ### Migration and publication
 
 - [x] Local git repository initialized (`main`), M1–M7 baseline and release-execution
-  commits created, annotated local tag `v1.1.0` created; reproducible release tarball
-  built locally and checksum recorded in PKGBUILD/.SRCINFO. **Not pushed; no remote.**
-- [ ] Push repository and `v1.1.0` tag to GitHub (review commit author email /
-  GitHub noreply preference before first push), upload the exact release tarball as a
+  commits created, annotated tag `v1.2.0` created; reproducible release tarball
+  built locally and checksum recorded in PKGBUILD/.SRCINFO.
+- [x] Push repository and `v1.2.0` tag to GitHub (commits use the GitHub noreply
+  address), upload the exact release tarball as a
   release asset, and publish GitHub release notes from `CHANGELOG.md`; observe GitHub
   Actions (including the Arch packaging job) green.
 - [ ] Push `PKGBUILD`, `.SRCINFO`, `.install` to AUR (`msi-center`; optional
@@ -181,17 +176,13 @@ access were performed:
   replace an uploaded asset under the same tag/URL with different bytes; publish a new
   patch release instead.
 
-## Known residual items at 1.1.0
+## Known residual items at 1.2.0
 
 - M3.5 is resolved on the reference board (`msi-ec` 0.19, firmware `1585EMS2.111`).
   M4/M5/M6 hardware write smoke tests, the physical Lighting HID/flash test and the
   remaining root systemd/Polkit checks are still pending.
-- Local-only release state: git repository and annotated `v1.1.0` tag exist locally
-  with no remote/push; release tarball `dist/msi-center-1.1.0.tar.gz` and its sha256 are
-  prepared, but the exact asset is not uploaded to GitHub yet, so the PKGBUILD source URL
-  is not live until that maintainer step. AUR publication, GitHub Actions run/release
-  notes and clean-machine `makepkg`/pacman install/upgrade/uninstall verification remain
-  pending.
+- AUR publication and clean-machine `makepkg`/pacman install, upgrade and uninstall
+  verification remain pending.
 - `namcap` is not available in the development environment; it is wired into the Arch
   CI job and remains to be observed clean on the built package. The security-advisory
   link in issue template config requires private vulnerability reporting to be enabled

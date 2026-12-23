@@ -16,7 +16,7 @@ distributions (CachyOS, Manjaro, EndeavourOS, ...). A single root daemon
 
 ### Arch / AUR
 
-Once `msi-center` is published to the AUR (release `1.1.0` package artifacts are
+Once `msi-center` is published to the AUR (release `1.2.0` package artifacts are
 prepared in `packaging/arch/`; publication is a maintainer release step), install it
 with an AUR helper or:
 
@@ -26,22 +26,22 @@ cd msi-center
 makepkg -si
 ```
 
-### Build the package locally from a checkout (before AUR/tag publication)
+### Build the package locally from a checkout (before AUR publication)
 
 The PKGBUILD's default `source=` points to the GitHub release asset
-`https://github.com/sarpowsky/msi-center/releases/download/v1.1.0/msi-center-1.1.0.tar.gz`
-with its pinned sha256 in `packaging/arch/PKGBUILD`. That asset is uploaded as a
-maintainer release step; until it is live, build the reproducible tarball from the
-local annotated `v1.1.0` tag and override the source locally:
+`https://github.com/sarpowsky/msi-center/releases/download/v1.2.0/msi-center-1.2.0.tar.gz`
+with its pinned sha256 in `packaging/arch/PKGBUILD`. With the asset online,
+`makepkg -si` in `packaging/arch/` is enough. To build without it, make the reproducible
+tarball from the annotated `v1.2.0` tag and override the source locally:
 
 ```bash
-# from the msi-center git checkout (requires the v1.1.0 tag)
-scripts/build-release-tarball.sh 1.1.0 v1.1.0 /tmp/msi-center-1.1.0.tar.gz
+# from the msi-center git checkout (requires the v1.2.0 tag)
+scripts/build-release-tarball.sh 1.2.0 v1.2.0 /tmp/msi-center-1.2.0.tar.gz
 mkdir -p /tmp/msi-center-pkg && cp -r packaging/arch/* /tmp/msi-center-pkg/
-cp /tmp/msi-center-1.1.0.tar.gz /tmp/msi-center-pkg/
+cp /tmp/msi-center-1.2.0.tar.gz /tmp/msi-center-pkg/
 cd /tmp/msi-center-pkg
 # Override only source= so makepkg verifies the local tarball against the pinned sha256
-sed -i 's|^source=.*|source=("msi-center-1.1.0.tar.gz")|' PKGBUILD
+sed -i 's|^source=.*|source=("msi-center-1.2.0.tar.gz")|' PKGBUILD
 # Use the system Python; pyenv/conda shims in PATH break the build
 PATH=/usr/bin:/bin makepkg -si
 ```

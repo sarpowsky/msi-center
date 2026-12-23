@@ -7,12 +7,11 @@
 > CLI/GUI, auto-switch, bounded boot/resume restore) and M6 (experimental
 > board-profiled ec_sys fan curves, system_controls toggles/LED backlight, board-profile
 > workflow) and M7 (production Arch packaging, desktop/icon assets, user/release docs,
-> changelog/migration notice, issue templates, Arch CI packaging validation; app 1.1.0,
+> changelog/migration notice, issue templates, Arch CI packaging validation; app 1.2.0,
 > daemon API v1) prepared test-first and audit-hardened (Audit 9; Audit 10 release
-> execution). Local release execution now includes git repository/annotated local tag
-> `v1.1.0`, reproducible release tarball with real sha256 in PKGBUILD/.SRCINFO, and
-> documented M3.5 upstream `msi-ec` 0.19 investigation. Actual GitHub push/CI/release
-> asset upload, AUR publishing, namcap package verification and hardware smoke tests
+> execution). Release execution includes the GitHub repository, annotated tag
+> `v1.2.0`, reproducible release tarball with real sha256 in PKGBUILD/.SRCINFO, and
+> documented M3.5 upstream `msi-ec` 0.19 investigation. AUR publishing, namcap package verification and hardware smoke tests
 > remain release/hardware operations. Revised after Claude Opus 5.5 and Antigravity
 > Gemini 4 Neon audits (see [AUDIT.md](AUDIT.md)).
 

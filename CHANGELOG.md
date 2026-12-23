@@ -7,6 +7,12 @@ API versioning is separate (currently **daemon API v1**, interface
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-24
+
+The daemon and its D-Bus API v1 are unchanged. This is the first version published on
+GitHub. The desktop app was tested with fake data and on a private bus, not with
+automated tests against real hardware.
+
 ### Added
 
 - The Dashboard shows CPU load, memory use, storage use and battery as drawn parts below

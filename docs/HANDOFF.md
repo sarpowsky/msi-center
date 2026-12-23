@@ -1,11 +1,10 @@
-# Handoff — msi-center (1.1.0 released locally, remaining: push/AUR + hardware smoke tests)
+# Handoff — msi-center (1.2.0 on GitHub, remaining: AUR + hardware smoke tests)
 
 ## Where we are
 
-- **Repository:** local git repository on `main` (baseline import commit `b99c765` plus
-  release-execution commits), with **annotated local tags `v1.0.1`** and **`v1.1.0`**,
-  and **no remote configured / no push** (`gh` is not authenticated). Remote publication
-  is still pending.
+- **Repository:** `https://github.com/sarpowsky/msi-center`, branch `main`. `v1.2.0` is the
+  first published tag and release; earlier tags exist only locally. Commits use the GitHub
+  noreply address.
 - **Completed milestones:** M1 (read-only core), M2 (daemon/D-Bus/polkit/stores),
   M3 (Lighting module migration from sibling `../msi-katana-rgb`,
   lighting CLI + PyQt6 GUI), M4 (Performance, Battery, Dashboard/System modules,
@@ -32,7 +31,9 @@
   `gui-redesign`): cooler drawing on the Dashboard, marked temperature history, instant
   controls, saved profiles and the Reduce motion choice. It is unchanged in daemon API v1
   and was tested with fake data and on a private bus, not against real hardware.
-- **Current verification:** `518 passed` in the repository checkout via
+- **Released as 1.2.0:** CPU load, memory, storage and battery as drawn parts on the
+  Dashboard, RGB keyboard brightness over HID, and setup advice under System checks.
+- **Current verification:** `529 passed` in the repository checkout via
   `.venv/bin/python -m pytest`; `.venv/bin/ruff check src tests` clean; `.venv/bin/mypy`
   clean (65 source files); `bash -n`, `desktop-file-validate`, `systemd-analyze verify`
   (with patched ExecStart), `makepkg --printsrcinfo` diff clean; release tarball builds
@@ -45,9 +46,6 @@
   [ARCHITECTURE.md](ARCHITECTURE.md), [ROADMAP.md](ROADMAP.md),
   [AUDIT.md](AUDIT.md) — keep them updated as work proceeds.
 - **Remaining work:** steps that need external/maintainer access or real hardware:
-  upload the exact `dist/msi-center-1.1.0.tar.gz` as the GitHub release asset and
-  publish release notes from `CHANGELOG.md`; configure a remote and push `main` +
-  annotated tag `v1.1.0`; observe GitHub Actions (including Arch packaging/namcap) green;
   push `PKGBUILD`/`.SRCINFO`/`.install` to AUR; publish the old-repo migration notice;
   clean Arch/CachyOS machine `makepkg -si`/pacman install, upgrade, uninstall test;
   root systemd unit end-to-end test. M3.5 is resolved: the reference
@@ -337,14 +335,10 @@
 
 ## Immediate next work: external release + hardware/M3.5
 
-M7 packaging/docs/1.0 artifacts and local release execution are prepared, tested and
-audit-hardened (Audits 9–11). Local git repo/annotated `v1.0.1` tag/commits, reproducible
-tarball, pinned sha256 and synced `.SRCINFO` exist; no remote/push yet. Remaining steps
-require external access/hardware:
-1. Upload the exact local `dist/msi-center-1.0.1.tar.gz` as the GitHub `v1.0.1` release
-   asset (the PKGBUILD source URL is not live before this), configure remote, push `main`
-   + annotated tag `v1.0.1`, publish release notes from `CHANGELOG.md`, observe GitHub
-   Actions (including Arch packaging/namcap) green.
+M7 packaging and docs are prepared, tested and audit-hardened (Audits 9–11), and 1.2.0 is
+published on GitHub. Remaining steps require external access or hardware:
+1. For each release, follow [RELEASE.md](RELEASE.md): tag, build the tarball once, pin its
+   sha256, upload that exact file and see GitHub Actions green.
 2. Publish `msi-center` to the AUR after the asset URL is live; run a clean
    Arch/CachyOS `makepkg -si` install, upgrade and uninstall check (state in
    `/var/lib/msi-center` and `/etc` backup preserved; no unowned files deleted).
