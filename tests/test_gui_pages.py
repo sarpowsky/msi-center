@@ -370,8 +370,11 @@ def test_dashboard_shows_readings_controls_and_every_sensor(qapp: QApplication) 
     assert "CPU fan 2700 RPM" in page.cooler.accessibleDescription()
     assert page.more_fans.isHidden()  # the empty third and fourth channel
     assert "78%" in page.battery_label.text()
-    assert page.advice_notice.text.startswith("Competing tool")
     assert page.health_notice.isHidden()
+    assert page.advice_notice.isHidden()
+    assert page.checks_button.text() == "System checks (1)"
+    page.checks_button.click()
+    assert page.advice_notice.text.startswith("Competing tool")
     assert page.details.isHidden()
     page.details_button.click()
     assert not page.details.isHidden()
@@ -397,6 +400,61 @@ def test_dashboard_updates_live_and_puts_serious_findings_on_top(qapp: QApplicat
     assert page.sensor_labels == labels  # same sensors: updated in place
     assert "raw EC writes" in page.health_notice.text
     assert page.advice_notice.isHidden()
+
+
+def test_dashboard_keeps_security_advice_in_collapsed_system_checks(
+    qapp: QApplication,
+) -> None:
+    state = copy.deepcopy(STATES["system"])
+    state["warnings"] = [
+        {
+            "code": "ec_sys_write_support",
+            "severity": "high",
+            "message": "raw EC writes are available",
+        },
+        {
+            "code": "hidraw_world_writable",
+            "severity": "high",
+            "message": "/dev/hidraw0 is world-writable",
+        },
+        {
+            "code": "legacy_udev_rule",
+            "severity": "high",
+            "message": "Legacy udev rule grants MODE=0666",
+        },
+    ]
+    system, fake = _model("system", state, {"settings": []})
+    page = DashboardPage(system)
+    assert page.health_notice.isHidden()
+    assert page.checks_button.text() == "System checks (3)"
+    assert page.advice_notice.isHidden()
+    page.checks_button.click()
+    assert not page.advice_notice.isHidden()
+    text = page.advice_notice.text
+    assert "raw EC writes" in text and "world-writable" in text and "MODE=0666" in text
+    assert page.health_notice.isHidden()
+
+    # A real operational finding still goes to the top notice on its own, including
+    # a medium-severity one such as a missing keyboard controller.
+    state["warnings"].extend(
+        [
+            {
+                "code": "competing_tool_running",
+                "severity": "high",
+                "message": "OpenRGB is running",
+            },
+            {
+                "code": "hid_controller_missing",
+                "severity": "medium",
+                "message": "Keyboard controller was not found",
+            },
+        ]
+    )
+    fake.state_callbacks[0](state)
+    assert "OpenRGB is running" in page.health_notice.text
+    assert "Keyboard controller was not found" in page.health_notice.text
+    assert "world-writable" not in page.health_notice.text
+    assert page.checks_button.text() == "System checks (3)"
 
 
 def test_dashboard_without_telemetry_or_battery(qapp: QApplication) -> None:

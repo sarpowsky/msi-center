@@ -212,7 +212,7 @@ def test_busy_write_blocks_a_second_click(qapp: QApplication) -> None:
     assert page.apply_btn.isEnabled()
 
 
-def test_brightness_applies_on_its_own(qapp: QApplication) -> None:
+def test_brightness_scales_rgb_colors_and_applies_on_its_own(qapp: QApplication) -> None:
     lighting = FakeModule(STATES["lighting"], plain=True)
     controls = FakeModule(STATES["system_controls"])
     page = LightingPage(
@@ -222,6 +222,76 @@ def test_brightness_applies_on_its_own(qapp: QApplication) -> None:
         ),
     )
     assert page.brightness_row is not None
+    page.brightness_row.control.button_for(1).click()  # type: ignore[attr-defined]
+    assert controls.calls == []
+    assert len(lighting.calls) == 1
+    patch, save = lighting.calls[0]
+    assert save is False
+    assert patch["colors"] == [[85, 0, 0], [0, 85, 0], [0, 0, 85], [85, 85, 0]]
+    assert patch["effect"] == "steady" and patch["zone_mask"] == 15
+    # The draft keeps the full colours, so raising brightness restores them.
+    assert page.preview.colors == [(255, 0, 0), (0, 255, 0), (0, 0, 255), (255, 255, 0)]
     page.brightness_row.control.button_for(3).click()  # type: ignore[attr-defined]
-    assert controls.calls == [({"keyboard_backlight": 3}, False)]
+    assert lighting.calls[1][0]["colors"] == [
+        [255, 0, 0],
+        [0, 255, 0],
+        [0, 0, 255],
+        [255, 255, 0],
+    ]
+    assert page.preview.colors == [(255, 0, 0), (0, 255, 0), (0, 0, 255), (255, 255, 0)]
+
+
+def test_brightness_off_sends_black_and_dims_the_preview(qapp: QApplication) -> None:
+    lighting = FakeModule(STATES["lighting"], plain=True)
+    page = LightingPage(ModuleModel("Lighting", lighting, lighting.state))
+    page.brightness_row.control.button_for(0).click()  # type: ignore[attr-defined]
+    assert lighting.calls[0][0]["colors"] == [[0, 0, 0]] * 4
+    assert page.preview.brightness == 0
+    assert page.brightness_row.control.value() == 0  # type: ignore[attr-defined]
+
+
+def test_brightness_dims_animated_keyframes_and_keeps_the_draft_after_sync(
+    qapp: QApplication,
+) -> None:
+    lighting = FakeModule(STATES["lighting"], plain=True)
+    page = LightingPage(ModuleModel("Lighting", lighting, lighting.state))
+    page.effect_choice.button_for("wave").click()
+    page.brightness_row.control.button_for(2).click()  # type: ignore[attr-defined]
+    patch = lighting.calls[0][0]
+    assert patch["effect"] == "wave"
+    assert patch["colors"] == [[170, 0, 0], [0, 170, 0], [0, 0, 170], [170, 170, 0]]
+    # The daemon returns those scaled colours; the page keeps the editable draft.
+    assert page.brightness_row.control.value() == 2  # type: ignore[attr-defined]
+    assert page.preview.brightness == 2
+    assert page.preview.colors == [(255, 0, 0), (0, 255, 0), (0, 0, 255), (255, 255, 0)]
+
+    # A change from another client replaces the draft at full brightness.
+    lighting.state_callbacks[0](
+        {
+            "known": True,
+            "unverified": True,
+            "settings": {**DEFAULT_PATCH, "colors": [[1, 2, 3]], "effect": "steady"},
+        }
+    )
+    assert page.brightness_row.control.value() == 3  # type: ignore[attr-defined]
+    assert page.preview.brightness == 3
+    assert page.preview.colors == [(1, 2, 3)] * 4
+
+
+def test_ec_brightness_is_used_only_when_lighting_is_unavailable(
+    qapp: QApplication,
+) -> None:
+    lighting = FakeModule(STATES["lighting"], plain=True)
+    lighting_model = ModuleModel("Lighting", lighting, lighting.state)
+    lighting_model.set_available(False, "hid_controller_missing")
+    controls = FakeModule(STATES["system_controls"])
+    page = LightingPage(
+        lighting_model,
+        ModuleModel(
+            "System Controls", controls, controls.state, SCHEMAS["system_controls"]
+        ),
+    )
+    assert page.brightness_row is not None
+    page.brightness_row.control.button_for(0).click()  # type: ignore[attr-defined]
+    assert controls.calls == [({"keyboard_backlight": 0}, False)]
     assert lighting.calls == []

@@ -140,7 +140,9 @@ and connects by itself once it runs.
   they get hotter. The drawing is a schematic; the real pipe layout differs between
   models. The history marks each change of performance mode, fan mode or Cooler Boost, so
   you can see its effect. **All sensors and system details** lists every reading; hover
-  over a value to see its source. A stopped GPU shows no reading.
+  over a value to see its source. A stopped GPU shows no reading. **System checks** holds
+  optional security and setup notes from `msi-center doctor` (for example an old
+  world-writable udev rule); current problems still show at the top of the page.
 - The fans in the drawing turn only while the window is active. **Reduce motion**, under
   **All sensors and system details**, stops them and the sliding switches.
 - **Performance:** performance mode, fan mode, Cooler Boost and, underneath, the
@@ -150,7 +152,9 @@ and connects by itself once it runs.
 - **Lighting:** click a zone on the keyboard drawing, or choose **All zones**, then pick a
   color and an effect. **Apply** lasts until the keyboard loses power. **Apply and save**
   also stores it in the keyboard. The keyboard cannot report its colors, so the page shows
-  a draft and what was last sent. Keyboard brightness is here too and applies right away.
+  a draft and what was last sent. Keyboard brightness is here too and applies right away:
+  on RGB keyboards it dims the colors sent to the keyboard, while the draft keeps the
+  full colors so raising brightness restores them.
 - **System Controls:** Fn and Windows key sides, webcam and other laptop switches.
 - **Profiles & Automation:** apply, delete (with undo), export and import profiles, save
   the current settings as a profile, choose profiles for AC, battery and desktop power
@@ -170,10 +174,10 @@ prints an install hint.
 | Module | What it does | Backend | Availability |
 |---|---|---|---|
 | **Dashboard (`system`)** | Live temperatures/fans, battery health, current performance state, device/firmware info, doctor warnings | DMI, hwmon (`msi_wmi_platform`), msi-ec, power_supply, `/proc` | Read-only; telemetry works on reference Katana |
-| **Lighting (`lighting`)** | 4-zone Katana RGB protocol: steady/breathing/color cycle/wave/off, speed/direction, save flash; state cached/unverified | hidraw `1462:1601` + hidapi | Available when controller/node present (reference Katana) |
+| **Lighting (`lighting`)** | 4-zone Katana RGB protocol: steady/breathing/color cycle/wave/off, speed/direction, brightness via colour dimming in the GUI, save flash; state cached/unverified | hidraw `1462:1601` + hidapi | Available when controller/node present (reference Katana) |
 | **Performance (`performance`)** | Runtime shift/fan mode enums, Cooler Boost, read-back verification, Super Battery warning | `msi-ec` sysfs | Requires working `msi-ec` (M3.5 on reference) |
 | **Battery (`battery`)** | Charge limit (`charge_control_end_threshold`, start derived `end-10`), Super Battery, health/status, TLP/PPD warnings | power_supply, `msi-ec` | Requires threshold or working `msi-ec` (M3.5 on reference) |
-| **System Controls (`system_controls`)** | Webcam, webcam block, Fn/Win side, USB power share, keyboard backlight brightness | `msi-ec` sysfs, leds | Requires `msi-ec`; LED backlight where a `*::kbd_backlight` LED exists |
+| **System Controls (`system_controls`)** | Webcam, webcam block, Fn/Win side, USB power share, single-colour keyboard backlight brightness (RGB brightness is on the Lighting page) | `msi-ec` sysfs, leds | Requires `msi-ec`; LED backlight where a `*::kbd_backlight` LED exists |
 | **Fan & Thermal (`fan_thermal`)** | Experimental board-profiled EC fan curves via `ec_sys`, off by default | `ec_sys` debugfs io + verified board profile | Explicitly opt-in only; no offsets ship for MS-1585 |
 | **Profiles & Automation** | Schema-versioned profiles, TOML import/export, auto-switch on AC/battery/PPD, manual override, boot/resume restore | Core stores/daemon | Always available as core feature |
 

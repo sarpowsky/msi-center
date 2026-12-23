@@ -7,6 +7,17 @@ API versioning is separate (currently **daemon API v1**, interface
 
 ## [Unreleased]
 
+### Fixed
+
+- Keyboard brightness on the RGB keyboard now dims the zone colours sent over HID,
+  instead of writing the EC backlight that does not affect RGB models. The lighting
+  page keeps the full-colour draft while the preview and the bytes sent are dimmed;
+  the EC backlight remains the fallback for single-colour keyboards.
+- The Dashboard no longer opens with a warning box for routine security and setup
+  findings (EC write support, world-writable hidraw, legacy udev rule). They stay
+  available, counted, under **System checks**. Warnings about current problems remain
+  at the top.
+
 ## [1.1.0] - 2026-12-23
 
 The daemon and its D-Bus API v1 are unchanged in this release. The desktop app was

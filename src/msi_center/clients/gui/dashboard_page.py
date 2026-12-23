@@ -44,6 +44,19 @@ from msi_center.clients.gui.widgets import (
 _SAMPLE_MS = 2000
 # Settings whose effect shows up in the temperatures.
 _MARKED = ("shift_mode", "fan_mode", "cooler_boost")
+# Doctor findings that are optional security or setup cleanup, not a malfunction.
+_ADVICE_CODES = frozenset(
+    {
+        "ec_sys_write_support",
+        "ec_sys_write_support_configured",
+        "hidraw_world_writable",
+        "legacy_udev_rule",
+        "legacy_udev_rule_present",
+        "legacy_install",
+        "competing_tool_installed",
+        "battery_charge_threshold_missing",
+    }
+)
 _DEVICE_FIELDS = (
     ("product_name", "Model"),
     ("board_name", "Board"),
@@ -91,7 +104,16 @@ class DashboardPage(Page):
         battery.body.addWidget(self.battery_gauge)
         self.battery_panel = battery
         self.content.addWidget(battery)
+        self.checks_button = Disclosure("System checks")
+        self.checks_button.setToolTip(
+            "Optional setup and security notes from msi-center doctor. "
+            "They do not stop the laptop or MSI Center from working."
+        )
+        self.checks_button.toggled.connect(self._toggle_checks)
+        self.checks_button.setVisible(False)
+        self.content.addWidget(self.checks_button)
         self.advice_notice = Notice()
+        self.advice_notice.setVisible(False)
         self.content.addWidget(self.advice_notice)
 
         self.details_button = Disclosure("All sensors and system details")
@@ -129,6 +151,9 @@ class DashboardPage(Page):
 
     def _toggle_details(self, shown: bool) -> None:
         self.details.setVisible(shown)
+
+    def _toggle_checks(self, shown: bool) -> None:
+        self.advice_notice.setVisible(shown and bool(self.advice_notice.text))
 
     def _reported(self) -> dict[str, Any]:
         settings = self._performance.settings
@@ -173,7 +198,7 @@ class DashboardPage(Page):
         self.battery_gauge.set_values(item.get("capacity_percent"), item.get("charge_limit"))
 
     def _sync_health(self, state: Mapping[str, Any]) -> None:
-        """Serious findings go on top; advice stays below the readings."""
+        """Serious findings go on top; setup advice waits under System checks."""
         serious: list[str] = []
         advice: list[str] = []
         reason = self.model.reason or state.get("reason")
@@ -181,9 +206,13 @@ class DashboardPage(Page):
             serious.append(reason_sentence(str(reason)))
         raw = state.get("warnings")
         for item in raw if isinstance(raw, list) else []:
-            if isinstance(item, dict) and item.get("message"):
-                target = serious if item.get("severity") == "high" else advice
-                target.append(str(item["message"]))
+            if not isinstance(item, dict) or not item.get("message"):
+                continue
+            code = str(item.get("code") or "")
+            if code in _ADVICE_CODES or item.get("severity") in {"low", "info"}:
+                advice.append(str(item["message"]))
+            else:
+                serious.append(str(item["message"]))
         for notice, kind, messages in (
             (self.health_notice, "warning", serious),
             (self.advice_notice, "advice", advice),
@@ -193,6 +222,17 @@ class DashboardPage(Page):
                 notice.clear()
             elif text != notice.text:
                 notice.show_message(kind, text)
+        count = len(advice)
+        if count:
+            self.checks_button.setText(
+                "System checks (1)" if count == 1 else f"System checks ({count})"
+            )
+            self.checks_button.setVisible(True)
+            self.advice_notice.setVisible(self.checks_button.isChecked())
+        else:
+            self.checks_button.setChecked(False)
+            self.checks_button.setVisible(False)
+            self.advice_notice.setVisible(False)
 
     def _sync_details(self, state: Mapping[str, Any], device: Mapping[str, Any]) -> None:
         groups = [

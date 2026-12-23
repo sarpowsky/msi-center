@@ -229,7 +229,7 @@ STATES: dict[str, dict[str, Any]] = {
         },
         "warnings": [
             {
-                "code": "competing_tool",
+                "code": "competing_tool_installed",
                 "severity": "medium",
                 "message": "Competing tool OpenRGB is installed; avoid running it alongside "
                 "MSI Center",

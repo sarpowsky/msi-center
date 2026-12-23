@@ -6,6 +6,7 @@ keyboard is doing: it shows a draft, and says what was last sent.
 
 from __future__ import annotations
 
+import copy
 from collections.abc import Mapping
 from concurrent.futures import Future
 from typing import Any, Protocol
@@ -63,6 +64,24 @@ SWATCHES: tuple[tuple[str, Rgb], ...] = (
 )
 
 
+def _scale_color(color: Rgb, level: int) -> Rgb:
+    """Dim one RGB colour for brightness level 0..3.
+
+    The Katana HID protocol has no brightness command, so brightness is the colour
+    intensity sent to the keyboard.
+    """
+    if level >= 3:
+        return color
+    if level <= 0:
+        return (0, 0, 0)
+    red, green, blue = color
+    return (
+        round(red * level / 3),
+        round(green * level / 3),
+        round(blue * level / 3),
+    )
+
+
 class LightingController(Protocol):
     def apply(self, patch: Mapping[str, Any], save: bool) -> Future[dict[str, Any]]: ...
 
@@ -88,6 +107,7 @@ class KeyboardPreview(QWidget):
         self.included = [True] * ZONE_COUNT
         self.selected: int | None = None
         self.effect = "steady"
+        self.brightness = 3
         self.setFixedHeight(172)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -126,11 +146,11 @@ class KeyboardPreview(QWidget):
                 )
 
     def _paint_key(self, painter: QPainter, key: QRectF, zone: int) -> None:
-        lit = self.effect != "off" and self.included[zone]
+        lit = self.effect != "off" and self.included[zone] and self.brightness > 0
         painter.setPen(QPen(QColor("#33363b"), 1))
         painter.setBrush(QColor("#1b1d20"))
         if lit:
-            color = QColor(*self.colors[zone])
+            color = QColor(*_scale_color(self.colors[zone], self.brightness))
             glow = QColor(color)
             glow.setAlpha(110)
             painter.setPen(QPen(color, 1.4))
@@ -257,8 +277,30 @@ class LightingPage(Page):
         self._folding = (*self._folding, actions)
         self.content.addWidget(effect)
 
-        self.brightness_row = None
-        if brightness_model is not None:
+        self.brightness = 3
+        self._lighting_brightness = False
+        self._own_sent: dict[str, Any] | None = None
+        self.brightness_control: Segmented | None = None
+        self.brightness_row: SettingRow | None = None
+        if model.available:
+            # The RGB keyboard has no brightness command; dim the colours themselves.
+            self._lighting_brightness = True
+            self.brightness_control = Segmented(
+                [(level, "Off" if level == 0 else str(level)) for level in range(4)]
+            )
+            self.brightness_control.set_value(self.brightness)
+            self.brightness_control.selected.connect(self._set_brightness)
+            self.brightness_row = SettingRow(
+                "Keyboard brightness",
+                "Dims the colours sent to the keyboard, right away.",
+                self.brightness_control,
+            )
+            self.brightness_control.setAccessibleName("Keyboard brightness")
+            panel = Panel()
+            panel.add_row(self.brightness_row)
+            self.content.addWidget(panel)
+        elif brightness_model is not None:
+            # Single-colour backlights use the EC LED registered by msi-ec.
             spec = brightness_model.spec("keyboard_backlight")
             self.brightness_row = setting_row(brightness_model, spec) if spec else None
             if self.brightness_row is not None:
@@ -327,10 +369,32 @@ class LightingPage(Page):
             self.preview.included[self.preview.selected] = not keep
         self._sync_draft()
 
+    def _set_brightness(self, value: Any) -> None:
+        if (
+            isinstance(value, bool)
+            or not isinstance(value, int)
+            or not 0 <= value <= 3
+        ):
+            return
+        self.brightness = value
+        if self.brightness_control is not None:
+            self.brightness_control.set_value(value)
+        self._sync_draft()
+        if not self._lighting_brightness or not self.model.available:
+            return
+        try:
+            patch = self.build_patch()
+        except ValidationError as exc:
+            self.notice.show_message("error", str(exc))
+            return
+        self._own_sent = copy.deepcopy(patch)
+        self.model.submit(patch, False, "Keyboard brightness sent")
+
     def _sync_draft(self) -> None:
         effect = self.effect
         zone = self.preview.selected
         self.preview.effect = effect
+        self.preview.brightness = self.brightness
         self.preview.update()
         self.keep_check.setVisible(zone is not None)
         self.keep_check.setChecked(zone is not None and not self.preview.included[zone])
@@ -352,7 +416,10 @@ class LightingPage(Page):
             raise ValidationError("Every zone is set to stay as it is. Include at least one.")
         return {
             "effect": self.effect,
-            "colors": [list(self.preview.colors[zone]) for zone in zones],
+            "colors": [
+                list(_scale_color(self.preview.colors[zone], self.brightness))
+                for zone in zones
+            ],
             "speed": self.speed.value() / 10.0,
             "direction": self.direction_choice.value() or "left_to_right",
             "zone_mask": sum(1 << zone for zone in zones),
@@ -366,6 +433,7 @@ class LightingPage(Page):
         except ValidationError as exc:
             self.notice.show_message("error", str(exc))
             return
+        self._own_sent = copy.deepcopy(patch)
         self.model.submit(
             patch, save, "Sent and saved to the keyboard" if save else "Sent to the keyboard"
         )
@@ -377,6 +445,8 @@ class LightingPage(Page):
         ready = model.available and not model.busy
         self.apply_btn.setEnabled(ready)
         self.save_btn.setEnabled(ready)
+        if self.brightness_control is not None:
+            self.brightness_control.setEnabled(model.available)
         known = bool(model.state.get("known")) and bool(model.settings)
         if not model.available:
             self.state_label.setText(reason_sentence(model.reason))
@@ -391,10 +461,18 @@ class LightingPage(Page):
                 "This is a draft until you apply it."
             )
         if known and not model.busy and model.settings != self._shown_settings:
-            self._shown_settings = dict(model.settings)
-            self._load(model.settings)
+            if self._own_sent is not None and model.settings == self._own_sent:
+                # Our own brightness send returns the dimmed colours; keep the full draft.
+                self._shown_settings = dict(model.settings)
+                self._own_sent = None
+            else:
+                self._shown_settings = dict(model.settings)
+                self._load(model.settings)
 
     def _load(self, settings: Mapping[str, Any]) -> None:
+        if self.brightness_control is not None and self.brightness != 3:
+            self.brightness = 3
+            self.brightness_control.set_value(3)
         effect = settings.get("effect")
         if effect in dict(EFFECTS):
             self.effect_choice.set_value(effect)
