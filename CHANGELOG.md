@@ -7,6 +7,18 @@ API versioning is separate (currently **daemon API v1**, interface
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-24
+
+The daemon and its D-Bus API v1 are unchanged. 1.2.0 and older have no update button, so
+this version has to be installed by hand once.
+
+### Added
+
+- **Check for updates** in the sidebar looks for a newer GitHub release and installs it
+  with one press: it builds the released package, asks for the system password, installs
+  it with pacman and restarts a running daemon. The app contacts GitHub only when the
+  button is pressed. Copies not installed with pacman are pointed to the releases page.
+
 ## [1.2.0] - 2026-12-24
 
 The daemon and its D-Bus API v1 are unchanged. This is the first version published on

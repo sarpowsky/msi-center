@@ -16,7 +16,7 @@ distributions (CachyOS, Manjaro, EndeavourOS, ...). A single root daemon
 
 ### Arch / AUR
 
-Once `msi-center` is published to the AUR (release `1.2.0` package artifacts are
+Once `msi-center` is published to the AUR (release `1.2.1` package artifacts are
 prepared in `packaging/arch/`; publication is a maintainer release step), install it
 with an AUR helper or:
 
@@ -29,19 +29,19 @@ makepkg -si
 ### Build the package locally from a checkout (before AUR publication)
 
 The PKGBUILD's default `source=` points to the GitHub release asset
-`https://github.com/sarpowsky/msi-center/releases/download/v1.2.0/msi-center-1.2.0.tar.gz`
+`https://github.com/sarpowsky/msi-center/releases/download/v1.2.1/msi-center-1.2.1.tar.gz`
 with its pinned sha256 in `packaging/arch/PKGBUILD`. With the asset online,
 `makepkg -si` in `packaging/arch/` is enough. To build without it, make the reproducible
-tarball from the annotated `v1.2.0` tag and override the source locally:
+tarball from the annotated `v1.2.1` tag and override the source locally:
 
 ```bash
-# from the msi-center git checkout (requires the v1.2.0 tag)
-scripts/build-release-tarball.sh 1.2.0 v1.2.0 /tmp/msi-center-1.2.0.tar.gz
+# from the msi-center git checkout (requires the v1.2.1 tag)
+scripts/build-release-tarball.sh 1.2.1 v1.2.1 /tmp/msi-center-1.2.1.tar.gz
 mkdir -p /tmp/msi-center-pkg && cp -r packaging/arch/* /tmp/msi-center-pkg/
-cp /tmp/msi-center-1.2.0.tar.gz /tmp/msi-center-pkg/
+cp /tmp/msi-center-1.2.1.tar.gz /tmp/msi-center-pkg/
 cd /tmp/msi-center-pkg
 # Override only source= so makepkg verifies the local tarball against the pinned sha256
-sed -i 's|^source=.*|source=("msi-center-1.2.0.tar.gz")|' PKGBUILD
+sed -i 's|^source=.*|source=("msi-center-1.2.1.tar.gz")|' PKGBUILD
 # Use the system Python; pyenv/conda shims in PATH break the build
 PATH=/usr/bin:/bin makepkg -si
 ```
@@ -64,6 +64,18 @@ The package installs:
 - desktop entry and icon under `/usr/share`.
 
 The package never deletes files it does not own (see migration below).
+
+### Updating
+
+Press **Check for updates** in the sidebar of the desktop app. If GitHub has a newer
+release, the app downloads its PKGBUILD, builds the package as your user (makepkg checks
+the pinned source checksum), asks for the system password, runs `pacman -U` and restarts
+`msi-centered` if it is running. Then press **Restart MSI Center**. GitHub is contacted
+only when you press the button.
+
+This needs `base-devel`, `python-build`, `python-installer`, `python-setuptools` and a
+polkit authentication agent (desktop environments include one). It works only for a copy
+installed with pacman; version 1.2.1 is the first with the button.
 
 ### From source (development)
 

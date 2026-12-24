@@ -30,6 +30,7 @@ from msi_center.clients.gui.module_page import (
     SystemControlsPage,
 )
 from msi_center.clients.gui.profiles_page import ProfilesPage
+from msi_center.clients.gui.update import UpdateControl
 from msi_center.clients.gui.widgets import Page, button, text_label
 from msi_center.modules.lighting.ui import LightingController, LightingPage
 
@@ -131,6 +132,8 @@ class MainWindow(QMainWindow):
         self.module_list.setFocusPolicy(Qt.FocusPolicy.TabFocus)
         self.module_list.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         side.addWidget(self.module_list, 1)
+        self.update_control = UpdateControl()
+        side.addWidget(self.update_control)
         self.about_btn = button("About MSI Center", "quiet")
         self.about_btn.clicked.connect(self._show_about)
         side.addWidget(self.about_btn, 0, Qt.AlignmentFlag.AlignLeft)

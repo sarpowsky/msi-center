@@ -1,6 +1,6 @@
 # Maintainer: sarpowsky <https://github.com/sarpowsky/msi-center>
 pkgname=msi-center
-pkgver=1.2.0
+pkgver=1.2.1
 pkgrel=1
 pkgdesc="Modular control center for MSI laptops on Arch Linux and Arch-based distributions"
 arch=('any')

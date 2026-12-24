@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "msi-center"
-version = "1.2.0"
+version = "1.2.1"
 description = "Modular MSI laptop control center for Arch Linux and Arch-based distributions"
 readme = "README.md"
 requires-python = ">=3.11"

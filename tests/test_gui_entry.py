@@ -33,7 +33,7 @@ def test_gui_entrypoint_version_works_without_importing_pyqt6() -> None:
         "raise SystemExit(main(['--version']))\n"
     )
     assert result.returncode == 0, result.stderr
-    assert "msi-center-gui 1.2.0" in result.stdout
+    assert "msi-center-gui 1.2.1" in result.stdout
 
 
 def test_gui_entrypoint_missing_pyqt6_prints_install_hint() -> None:
