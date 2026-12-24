@@ -20,6 +20,8 @@ from PyQt6.QtWidgets import (
 )
 
 from msi_center import __version__
+from msi_center.clients.gui.apps_page import AppsPage
+from msi_center.clients.gui.apps_panel import ActivityMonitor
 from msi_center.clients.gui.dashboard_page import DashboardPage
 from msi_center.clients.gui.labels import reason_sentence
 from msi_center.clients.gui.model import ModuleModel
@@ -112,6 +114,7 @@ class MainWindow(QMainWindow):
         self.resize(980, 780)
         self.models: dict[str, ModuleModel] = {}
         self.pages: dict[str, QWidget] = {}
+        self.monitor = ActivityMonitor(parent=self)
 
         self.root = QStackedWidget()
         self.connection = ConnectionPage()
@@ -225,6 +228,10 @@ class MainWindow(QMainWindow):
             page = self._build_page(module_id, title, own_model)
             if page is not None:
                 self._add_page(module_id, title, page, own_model)
+        dashboard = self.pages.get("system")
+        if isinstance(dashboard, DashboardPage):
+            self._add_page("apps", "Apps", AppsPage(self.monitor))
+            dashboard.apps.all_requested.connect(self._open_apps)
         if profiles_controller is not None:
             self._add_page(
                 "profiles",
@@ -244,13 +251,16 @@ class MainWindow(QMainWindow):
         self.root.setCurrentWidget(self._main)
         self._rest_focus()
 
+    def _open_apps(self) -> None:
+        self.module_list.setCurrentRow(list(self.pages).index("apps"))
+
     def _rest_focus(self) -> None:
         """Start without a focus ring; the first Tab goes to the page list."""
         self.setFocus()
 
     def _build_page(self, module_id: str, title: str, model: ModuleModel) -> QWidget | None:
         if module_id == "system":
-            return DashboardPage(model, self.models.get("performance"))
+            return DashboardPage(model, self.models.get("performance"), monitor=self.monitor)
         if module_id == "performance":
             return PerformancePage(model, self.models.get("fan_thermal"))
         if module_id == "fan_thermal" and "performance" in self.models:

@@ -59,7 +59,7 @@ def test_window_follows_the_daemon_through_stop_and_start(
 
         handle = daemon_thread_factory(healthy_root, modules=modules())
         _wait(lambda: _connected(window))
-        assert list(window.pages) == ["system", "performance", "battery", "profiles"]
+        assert list(window.pages) == ["system", "performance", "battery", "apps", "profiles"]
         model = window.models["performance"]
         assert model.value("shift_mode") == "comfort"
         model.request({"shift_mode": "sport"})

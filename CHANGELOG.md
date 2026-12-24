@@ -7,6 +7,21 @@ API versioning is separate (currently **daemon API v1**, interface
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-24
+
+The daemon and its D-Bus API v1 are unchanged.
+
+### Added
+
+- The Dashboard lists the five busiest apps by CPU, memory or GPU use. Processes of one
+  program count as one app. Your own apps can be closed from the list after a question;
+  system processes, the desktop session and what started MSI Center cannot.
+- A new **Apps** page lists everything that runs, with CPU, memory and GPU use. It can be
+  sorted and searched, and shows either your own apps or all processes of the system.
+- The Dashboard shows the load, graphics memory and power of an NVIDIA GPU. It never wakes
+  a sleeping GPU. On battery it does not query a GPU that is able to sleep, and names your
+  apps that have it open instead.
+
 ## [1.2.1] - 2026-12-24
 
 The daemon and its D-Bus API v1 are unchanged. 1.2.0 and older have no update button, so

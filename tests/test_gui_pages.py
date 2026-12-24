@@ -510,6 +510,7 @@ def test_window_orders_pages_by_use_and_folds_the_fan_curve(qapp: QApplication) 
         "Battery",
         "Lighting",
         "System Controls",
+        "Apps",
         "Profiles & Automation",
     ]
     dashboard, performance = window.stack.widget(0), window.stack.widget(1)
@@ -611,7 +612,7 @@ def test_reload_keeps_the_open_page(qapp: QApplication) -> None:
         profiles_controller=profiles,
     )
     assert window.root.currentWidget() is not window.connection
-    assert _nav(window) == ["Dashboard", "Battery", "Profiles & Automation"]
+    assert _nav(window) == ["Dashboard", "Battery", "Apps", "Profiles & Automation"]
     assert window.module_list.currentRow() == 1
 
 

@@ -6,7 +6,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from PyQt6.QtCore import Qt, QTimer
-from PyQt6.QtGui import QResizeEvent
+from PyQt6.QtGui import QHideEvent, QResizeEvent, QShowEvent
 from PyQt6.QtWidgets import (
     QBoxLayout,
     QGridLayout,
@@ -17,12 +17,15 @@ from PyQt6.QtWidgets import (
 )
 
 from msi_center.clients.gui import motion
+from msi_center.clients.gui.activity import Activity, Gpu
+from msi_center.clients.gui.apps_panel import ActivityMonitor, AppsPanel
 from msi_center.clients.gui.controls import bind_feedback
 from msi_center.clients.gui.cooler import CoolerView
 from msi_center.clients.gui.labels import (
     battery_line,
     change_text,
     cpu_temperature,
+    gpu_line,
     gpu_temperature,
     main_fans,
     memory_modules,
@@ -85,11 +88,15 @@ class DashboardPage(Page):
         system: ModuleModel,
         performance: ModuleModel | None = None,
         usage: UsageReader | None = None,
+        monitor: ActivityMonitor | None = None,
     ) -> None:
         super().__init__("Dashboard")
         self.model = system
         self.usage = usage or UsageReader()
         self._usage_now = Usage()
+        self._gpu_now: Gpu | None = None
+        self.monitor = monitor or ActivityMonitor(parent=self)
+        self.monitor.sampled.connect(self._show_activity)
         self._sensor_keys: list[tuple[str, str]] = []
         self.sensor_labels: list[QLabel] = []
 
@@ -100,6 +107,9 @@ class DashboardPage(Page):
         self.content.addWidget(self.cooler)
         self.more_fans = text_label(role="soft")
         self.content.addWidget(self.more_fans)
+        self.gpu_text = text_label(role="soft", wrap=True)
+        self.gpu_text.setVisible(False)
+        self.content.addWidget(self.gpu_text)
         self._memory_drawing = MemoryDrawing()
         self.memory = PartView("Memory", self._memory_drawing)
         self.storage = PartView("Storage", StorageDrawing())
@@ -122,6 +132,9 @@ class DashboardPage(Page):
             self._performance = performance
             self._marked = self._reported()
             performance.changed.connect(self._mark_changes)
+
+        self.apps = AppsPanel()
+        self.content.addWidget(self.apps)
 
         self.checks_button = Disclosure("System checks")
         self.checks_button.setToolTip(
@@ -166,6 +179,8 @@ class DashboardPage(Page):
         system.changed.connect(self.sync)
         self.sync()
         self._sample()
+        if self.monitor.latest is not None:
+            self._show_activity(self.monitor.latest)
 
     def resizeEvent(self, event: QResizeEvent | None) -> None:
         super().resizeEvent(event)
@@ -175,6 +190,21 @@ class DashboardPage(Page):
         self._tools.setDirection(
             QBoxLayout.Direction.TopToBottom if narrow else QBoxLayout.Direction.LeftToRight
         )
+
+    def showEvent(self, event: QShowEvent | None) -> None:
+        super().showEvent(event)
+        self.monitor.set_running(self, True)
+
+    def hideEvent(self, event: QHideEvent | None) -> None:
+        super().hideEvent(event)
+        self.monitor.set_running(self, False)
+
+    def _show_activity(self, activity: Activity) -> None:
+        self._gpu_now = activity.gpu
+        self.gpu_text.setText("" if activity.gpu is None else gpu_line(activity.gpu))
+        self.gpu_text.setVisible(activity.gpu is not None)
+        self.apps.show_activity(activity)
+        self._sync_usage()
 
     def _toggle_details(self, shown: bool) -> None:
         self.details.setVisible(shown)
@@ -219,7 +249,8 @@ class DashboardPage(Page):
 
     def _sync_usage(self) -> None:
         state, usage = self.model.state, self._usage_now
-        self.cooler.set_load(usage.cpu_percent)
+        gpu = self._gpu_now
+        self.cooler.set_loads(usage.cpu_percent, None if gpu is None else gpu.percent)
         self._memory_drawing.modules = memory_modules(state)
         for part, percent, used, total, celsius in (
             (

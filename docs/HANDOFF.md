@@ -250,7 +250,7 @@
   (wording, reasons and sensor grouping, no Qt), `gui/theme.py` (light/dark tokens),
   `gui/widgets.py`, `gui/motion.py` (animation rules and the Reduce motion choice),
   `gui/cooler.py` (Dashboard cooler drawing), `gui/parts.py` (memory, drive and
-  battery drawings), `gui/usage.py` (CPU load, memory and storage from `/proc` and `statvfs`, no Qt), `gui/controls.py` (schema kind to control), `gui/curve.py` (fan curve
+  battery drawings), `gui/usage.py` (CPU load, memory and storage from `/proc` and `statvfs`, no Qt), `gui/activity.py` (running apps from `/proc` and the NVIDIA GPU from `nvidia-smi`, no Qt), `gui/apps_panel.py` (busiest apps, and the monitor that samples them on a worker thread for both pages), `gui/apps_page.py` (the Apps page), `gui/controls.py` (schema kind to control), `gui/curve.py` (fan curve
   editor), `gui/module_page.py` (`ModulePage` schema-driven fallback, `StagedPanel` for
   experimental settings with the risk notice, Performance/Battery/System Controls pages),
   `gui/dashboard_page.py`, `gui/profiles_page.py`, `gui/window.py`, `gui/app.py` (lazy

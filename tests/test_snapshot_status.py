@@ -38,7 +38,7 @@ def test_status_dict_on_reference_root(reference_root: Path) -> None:
     snapshot = collect_snapshot(HostSystem(root=reference_root))
     payload = status_dict(snapshot)
 
-    assert payload["version"] == "1.2.1"
+    assert payload["version"] == "1.3.0"
     assert payload["device"]["sys_vendor"] == "Micro-Star International Co., Ltd."
     assert payload["device"]["product_name"] == "Katana 15 B12VGK"
     assert payload["device"]["board_name"] == "MS-1585"

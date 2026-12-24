@@ -7,7 +7,7 @@
 > CLI/GUI, auto-switch, bounded boot/resume restore) and M6 (experimental
 > board-profiled ec_sys fan curves, system_controls toggles/LED backlight, board-profile
 > workflow) and M7 (production Arch packaging, desktop/icon assets, user/release docs,
-> changelog/migration notice, issue templates, Arch CI packaging validation; app 1.2.1,
+> changelog/migration notice, issue templates, Arch CI packaging validation; app 1.3.0,
 > daemon API v1) prepared test-first and audit-hardened (Audit 9; Audit 10 release
 > execution). Release execution includes the GitHub repository, annotated tag
 > `v1.2.0`, reproducible release tarball with real sha256 in PKGBUILD/.SRCINFO, and

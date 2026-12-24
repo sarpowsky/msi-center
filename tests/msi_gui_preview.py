@@ -18,6 +18,7 @@ from concurrent.futures import Future
 from pathlib import Path
 from typing import Any
 
+from msi_center.clients.gui.activity import Activity, App, Gpu
 from msi_center.clients.gui.usage import Usage
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -327,6 +328,27 @@ class FakeUsage:
         return self.usage
 
 
+class FakeActivity:
+    """Activity reader double with made-up apps."""
+
+    def __init__(self, activity: Activity | None = None) -> None:
+        gib = 2**30
+        self.activity = activity or Activity(
+            (
+                App(101, 1, "game-with-a-rather-long-name", 14, 5 * gib, 71, 4 * gib, True, True),
+                App(102, 2, "firefox", 5.2, 2 * gib, 3, gib // 2, True, True),
+                App(103, 3, "Xorg", 1.4, gib // 8, 2, gib // 4),
+                App(104, 4, "code", 0.6, gib, 0, 0, True, True),
+                App(105, 5, "kworker/u64:3", 0.2),
+                App(106, 6, "msi-center-gui", 0.1, gib // 10, own=True),
+            ),
+            Gpu(True, "NVIDIA GeForce RTX 4070 Laptop GPU", 76, 5 * gib, 8 * gib, 84.2),
+        )
+
+    def read(self) -> Activity:
+        return self.activity
+
+
 class FakeModule:
     """Module controller double: applies patches in memory, or fails as told."""
 
@@ -501,6 +523,8 @@ def main(argv: list[str] | None = None) -> int:
     dashboard = window.pages.get("system")
     if isinstance(dashboard, DashboardPage):
         dashboard.usage = FakeUsage()
+        dashboard.monitor.reader = FakeActivity()
+        dashboard._show_activity(FakeActivity().read())
         dashboard._sample()
         for index in range(110):
             warm = 22 * (1 - math.exp(-max(0, index - 30) / 10))

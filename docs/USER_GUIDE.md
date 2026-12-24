@@ -16,7 +16,7 @@ distributions (CachyOS, Manjaro, EndeavourOS, ...). A single root daemon
 
 ### Arch / AUR
 
-Once `msi-center` is published to the AUR (release `1.2.1` package artifacts are
+Once `msi-center` is published to the AUR (release `1.3.0` package artifacts are
 prepared in `packaging/arch/`; publication is a maintainer release step), install it
 with an AUR helper or:
 
@@ -29,19 +29,19 @@ makepkg -si
 ### Build the package locally from a checkout (before AUR publication)
 
 The PKGBUILD's default `source=` points to the GitHub release asset
-`https://github.com/sarpowsky/msi-center/releases/download/v1.2.1/msi-center-1.2.1.tar.gz`
+`https://github.com/sarpowsky/msi-center/releases/download/v1.3.0/msi-center-1.3.0.tar.gz`
 with its pinned sha256 in `packaging/arch/PKGBUILD`. With the asset online,
 `makepkg -si` in `packaging/arch/` is enough. To build without it, make the reproducible
-tarball from the annotated `v1.2.1` tag and override the source locally:
+tarball from the annotated `v1.3.0` tag and override the source locally:
 
 ```bash
-# from the msi-center git checkout (requires the v1.2.1 tag)
-scripts/build-release-tarball.sh 1.2.1 v1.2.1 /tmp/msi-center-1.2.1.tar.gz
+# from the msi-center git checkout (requires the v1.3.0 tag)
+scripts/build-release-tarball.sh 1.3.0 v1.3.0 /tmp/msi-center-1.3.0.tar.gz
 mkdir -p /tmp/msi-center-pkg && cp -r packaging/arch/* /tmp/msi-center-pkg/
-cp /tmp/msi-center-1.2.1.tar.gz /tmp/msi-center-pkg/
+cp /tmp/msi-center-1.3.0.tar.gz /tmp/msi-center-pkg/
 cd /tmp/msi-center-pkg
 # Override only source= so makepkg verifies the local tarball against the pinned sha256
-sed -i 's|^source=.*|source=("msi-center-1.2.1.tar.gz")|' PKGBUILD
+sed -i 's|^source=.*|source=("msi-center-1.3.0.tar.gz")|' PKGBUILD
 # Use the system Python; pyenv/conda shims in PATH break the build
 PATH=/usr/bin:/bin makepkg -si
 ```
@@ -157,6 +157,17 @@ and connects by itself once it runs.
   over a value to see its source. A stopped GPU shows no reading. **System checks** holds
   optional security and setup notes from `msi-center doctor` (for example an old
   world-writable udev rule); current problems still show at the top of the page.
+- **Busiest apps**, on the Dashboard, shows the five apps using the most CPU, memory or GPU.
+  CPU is a share of the whole processor; memory leaves out what programs share. **Close**
+  asks the app to quit, after a question; it never forces it. System processes and your
+  desktop session have no Close button. Apps and the GPU are read only while the Dashboard
+  or the Apps page shows. GPU readings need an NVIDIA GPU and `nvidia-smi` (package `nvidia-utils`). A
+  sleeping GPU is never woken. On battery, a GPU that can sleep is not queried; the
+  Dashboard names your apps that have it open instead.
+- **Apps:** all running apps with their CPU, memory and GPU use. Click a column to sort by
+  it, or type to search. **Your apps** leaves out system services and the kernel;
+  **Everything** lists them too. Select an app and press **Close app** to ask it to quit.
+  Hover over an app to see its process number and how many processes it has.
 - The fans in the drawing turn only while the window is active. **Reduce motion**, under
   **All sensors and system details**, stops them and the sliding switches.
 - **Performance:** performance mode, fan mode, Cooler Boost and, underneath, the

@@ -10,6 +10,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
+from msi_center.clients.gui.activity import Gpu
+
 _CHOICES: dict[str, dict[str, tuple[str, str]]] = {
     "shift_mode": {
         "eco": ("Eco", "Lowest power use. Cooler and quieter, slower under load."),
@@ -333,6 +335,21 @@ def size_text(used: float, total: float, *, memory: bool = False) -> str:
 def usage_line(size: str, celsius: float | None, percent: float) -> str:
     text = size if celsius is None else f"{size}, {celsius:.0f}\u00a0°C"
     return f"Almost full, {text}" if percent >= 90 else text
+
+
+def gpu_line(gpu: Gpu) -> str:
+    if not gpu.awake:
+        return "The NVIDIA GPU is asleep to save power."
+    if gpu.on_battery:
+        text = "The NVIDIA GPU is awake and using battery."
+        return f"{text} Open in {', '.join(gpu.users)}." if gpu.users else text
+    name = gpu.name.removeprefix("NVIDIA ").removeprefix("GeForce ")
+    parts = []
+    if gpu.memory_used is not None and gpu.memory_total:
+        parts.append(f"{size_text(gpu.memory_used, gpu.memory_total, memory=True)} memory")
+    if gpu.watts is not None:
+        parts.append(f"{gpu.watts:.0f}\u00a0W")
+    return ": ".join(filter(None, (name.removesuffix(" Laptop GPU"), ", ".join(parts))))
 
 
 def _fan_name(label: str) -> str:

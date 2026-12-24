@@ -71,7 +71,7 @@ class CoolerView(QWidget):
             "Schematic of the cooler. Pipes are coloured by temperature "
             "and the fans turn with their reported speed."
         )
-        self._load: float | None = None
+        self._loads: tuple[float | None, float | None] = (None, None)
         self._temps: tuple[float | None, float | None] = (None, None)
         self._from: tuple[float | None, float | None] = (None, None)
         self._fans: tuple[Sensor | None, Sensor | None] = (None, None)
@@ -125,9 +125,9 @@ class CoolerView(QWidget):
         self.update_motion()
         self.update()
 
-    def set_load(self, percent: float | None) -> None:
-        if percent != self._load:
-            self._load = percent
+    def set_loads(self, cpu: float | None, gpu: float | None) -> None:
+        if (cpu, gpu) != self._loads:
+            self._loads = (cpu, gpu)
             self._describe()
             self._recolour()
 
@@ -136,8 +136,11 @@ class CoolerView(QWidget):
             f"{name} {'not available' if value is None else f'{value:.0f} °C'}"
             for name, value in zip(("CPU", "GPU"), self._temps, strict=True)
         ]
-        if self._load is not None:
-            said.insert(1, f"CPU load {self._load:.0f}%")
+        said += [
+            f"{name} load {load:.0f}%"
+            for name, load in zip(("CPU", "GPU"), self._loads, strict=True)
+            if load is not None
+        ]
         said += [f"{fan.name} {fan.text}" for fan in self._fans if fan is not None]
         self.setAccessibleDescription(", ".join(said))
 
@@ -381,18 +384,20 @@ class CoolerView(QWidget):
             painter.drawEllipse(QPointF(x, _FAN_Y), _HUB, _HUB)
         painter.restore()
 
-        for x, name, text in zip(
-            _PLATE_X, ("CPU", "GPU"), (self.cpu_text, self.gpu_text), strict=True
+        for x, name, text, load in zip(
+            _PLATE_X,
+            ("CPU", "GPU"),
+            (self.cpu_text, self.gpu_text),
+            self._loads,
+            strict=True,
         ):
             center = QPointF(self._origin() + x * self._scale, _FAN_Y * self._scale)
             down = QPointF(0, self._scale)
-            loaded = self._load is not None and self._scale > 0.8
+            loaded = load is not None and self._scale > 0.8
             up = down * (6 if loaded else 0)
             self._text(painter, center - down * 30 - up, name, 14, 12, t.ink_soft)
             self._text(painter, center + down * 9 - up, text, 42, 22, t.ink)
-            if loaded and name == "CPU":
-                self._text(
-                    painter, center + down * 35, f"{self._load:.0f}% load", 13, 12, t.ink_soft
-                )
+            if loaded:
+                self._text(painter, center + down * 35, f"{load:.0f}% load", 13, 12, t.ink_soft)
         painter.end()
         return pixmap

@@ -16,8 +16,16 @@ from msi_trivial_module import RecordingAuthorizer
 
 from msi_center.backends.host import HostSystem
 from msi_center.clients.dbus_client import DaemonClient
+from msi_center.clients.gui.activity import Activity, ActivityReader
 from msi_center.core.modules import ModuleRegistry
 from msi_center.core.service import DaemonService
+
+
+@pytest.fixture(autouse=True)
+def _no_real_activity(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A shown Dashboard must not list this computer's apps or start nvidia-smi."""
+    if request.module.__name__ != "test_activity":
+        monkeypatch.setattr(ActivityReader, "read", lambda self: Activity())
 
 
 @pytest.fixture

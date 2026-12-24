@@ -3,7 +3,7 @@
 ## Versioning (SemVer)
 
 - **Application/package version** (`pyproject.toml`, `src/msi_center/__init__.py`,
-  PKGBUILD/changelog) follows SemVer `MAJOR.MINOR.PATCH`. Current release: `1.2.1`.
+  PKGBUILD/changelog) follows SemVer `MAJOR.MINOR.PATCH`. Current release: `1.3.0`.
 - **Daemon D-Bus API version** (`API_VERSION = "1"` in `core/service.py`,
   `GetInfo().api_version`, interface `org.msicenter.Daemon1`) is versioned separately:
   additive methods/settings keep API `1`; breaking signature/semantic changes require a
@@ -20,7 +20,7 @@ The Arch package source is a deterministic release asset, not GitHub's auto-gene
 tag archive (whose bytes/checksum can change and would also be self-referential if the
 tag tree contained its own checksum in `PKGBUILD`):
 
-- **Asset URL:** `https://github.com/sarpowsky/msi-center/releases/download/v1.2.1/msi-center-1.2.1.tar.gz`
+- **Asset URL:** `https://github.com/sarpowsky/msi-center/releases/download/v1.3.0/msi-center-1.3.0.tar.gz`
   (`packaging/arch/PKGBUILD` `source=` and `.SRCINFO`).
 - **Builder:** `scripts/build-release-tarball.sh [VERSION [REF [OUTPUT]]]`. It validates
   `pyproject.toml` version at the target ref, warns if `REF` is not an annotated tag,

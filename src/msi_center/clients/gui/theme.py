@@ -242,6 +242,18 @@ def stylesheet(t: Tokens, base: int = 14) -> str:
     QListWidget#rows::item:selected {{ background: {t.raised}; }}
     QListWidget#rows::item:selected:focus {{ border-color: {t.focus}; }}
 
+    QTreeView#table {{ background: transparent; border: none; outline: none; }}
+    QTreeView#table::item {{ height: 34px; padding: 0 10px; border: none; color: {t.ink}; }}
+    QTreeView#table::item:hover {{ background: {t.surface}; }}
+    QTreeView#table::item:selected {{ background: {t.raised}; color: {t.ink}; }}
+    QTreeView#table QHeaderView, QTreeView#table QHeaderView::section {{
+        background: {t.background}; border: none; }}
+    QTreeView#table QHeaderView::section {{ color: {t.ink_soft}; padding: 0 13px;
+        min-height: 32px; border-bottom: 1px solid {t.line}; }}
+    QTreeView#table QHeaderView::up-arrow, QTreeView#table QHeaderView::down-arrow {{
+        image: none; width: 0; height: 0; }}
+    QTreeView#table QHeaderView::section:hover {{ color: {t.ink}; }}
+
     QSlider {{ min-height: 28px; }}
     QSlider::groove:horizontal {{ height: 4px; background: {t.raised}; border-radius: 2px; }}
     QSlider::sub-page:horizontal {{ background: {t.ink}; border-radius: 2px; }}

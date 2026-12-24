@@ -43,7 +43,7 @@ def test_status_text(
     code, out, err = _run(monkeypatch, capsys, private_bus, ["status"])
     assert code == 0
     assert err == ""
-    assert "MSI Center 1.2.1" in out
+    assert "MSI Center 1.3.0" in out
     assert "Device: Micro-Star International Co., Ltd. Katana 15 B12VGK (MS-1585)" in out
     assert "Profile: MS-1585" in out
     assert "Temperatures:" in out
@@ -116,7 +116,7 @@ def test_version_and_missing_command(monkeypatch, capsys) -> None:
     with pytest.raises(SystemExit) as exc_info:
         main(["--version"])
     assert exc_info.value.code == 0
-    assert "msi-center 1.2.1" in capsys.readouterr().out
+    assert "msi-center 1.3.0" in capsys.readouterr().out
 
     with pytest.raises(SystemExit) as exc_info:
         main([])

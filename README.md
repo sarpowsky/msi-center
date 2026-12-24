@@ -12,7 +12,7 @@ A modular control center for MSI laptops on Arch Linux and Arch-based distributi
 > `system_controls` msi-ec toggles/LED backlight, board-profile contribution workflow)
 > are implemented test-first; M7 packaging, desktop/icon assets, user/release docs,
 > changelog, migration notice, issue templates and Arch CI packaging job are prepared
-> (app/package version **1.2.1**, daemon API **v1**), including the redesigned desktop app
+> (app/package version **1.3.0**, daemon API **v1**), including the redesigned desktop app
 > with the cooler drawing, marked temperature history and reduced-motion choice. Release
 > execution also includes the GitHub repository with an annotated `v1.2.0` tag, a reproducible source tarball with its real sha256 recorded in
 > `PKGBUILD`/`.SRCINFO`, and a documented M3.5 upstream `msi-ec` investigation. 530
